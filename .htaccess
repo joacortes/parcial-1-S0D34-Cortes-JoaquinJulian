@@ -1,1 +1,7 @@
-ErrorDocument 404 /parcial-1-S0D34-Cortes-JoaquinJulian/404.php
+# Servir la página 404 propia cuando la ruta pedida no corresponde a ningún archivo ni directorio.
+# Requiere mod_rewrite (activo por defecto en XAMPP). No se hardcodea el nombre de la carpeta del proyecto.
+RewriteEngine On
+
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ 404.php [L]
