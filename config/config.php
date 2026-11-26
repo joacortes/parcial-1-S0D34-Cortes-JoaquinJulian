@@ -1,3 +1,7 @@
 <?php
 
-$base_url = '/parcial-1-S0D34-Cortes-JoaquinJulian';  
+$rutaProyecto = str_replace('\\', '/', dirname(__DIR__));
+
+$rutaServidor = str_replace('\\', '/', $_SERVER['DOCUMENT_ROOT']);
+
+$base_url = str_replace($rutaServidor, '', $rutaProyecto);
