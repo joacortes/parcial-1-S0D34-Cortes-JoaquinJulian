@@ -1,0 +1,311 @@
+<?php
+
+// modelos/Producto.php
+// Clase Producto: acceso a datos de la tabla `productos`, separado de las vistas.
+// PDO + consultas preparadas. Bajas lógicas (activo). No se usa DELETE.
+// JOIN para nombre de marca + categoría + categoría padre. Filtros dinámicos seguros.
+// No se concatenan valores de usuario en SQL. No se valida subida de imágenes todavía.
+
+require_once __DIR__ . '/../config/database.php';
+
+class Producto
+{
+    // Propiedad privada: conexión PDO. Solo se usa dentro de la clase ($this->pdo).
+    private PDO $pdo;
+
+    // Constructor: al crear el objeto (new Producto()) se obtiene la conexión PDO.
+    public function __construct()
+    {
+        $this->pdo = database();   // función centralizada de config/database.php
+    }
+
+    /*
+     * obtenerTodos($categoriaId = null, $subcategoriaId = null): listado ADMINISTRATIVO.
+     * Incluye productos inactivos y productos cuya marca/categoría estén inactivas.
+     * (La regla de visibilidad pública es de una etapa posterior.)
+     *
+     * Filtros (ids estrictos; null = sin filtrar; arrays/no-numéricos -> null = sin filtrar):
+     *  - $categoriaId: si es categoría PRINCIPAL, incluye productos asignados directamente a ella
+     *                  Y a sus subcategorías. Sin duplicar registros.
+     *  - $subcategoriaId: filtra exactamente por esa subcategoría; si además se pasa $categoriaId,
+     *                     se VERIFICA que la subcategoría pertenezca a esa categoría principal
+     *                     (si no corresponde, no devuelve nada).
+     *
+     * Usa JOIN (marca + categoría) + LEFT JOIN (categoría padre). No duplica registros.
+     */
+    public function obtenerTodos($categoriaId = null, $subcategoriaId = null): array
+    {
+        // null = sin filtrar; si se pasa un valor, debe ser id VÁLIDO (sin conversión silenciosa)
+        $categoriaProvided = $categoriaId !== null;
+        $subcategoriaProvided = $subcategoriaId !== null;
+        $categoriaId = $this->idValido($categoriaId);
+        $subcategoriaId = $this->idValido($subcategoriaId);
+        if ($categoriaProvided && $categoriaId === null) return [];
+        if ($subcategoriaProvided && $subcategoriaId === null) return [];
+
+        // base: JOIN marca + categoría, LEFT JOIN categoría padre. alias de tablas.
+        $sql = 'SELECT
+                    p.id, p.nombre, p.descripcion, p.modelo, p.precio, p.imagen, p.destacado, p.activo,
+                    p.categoria_id, p.marca_id,
+                    m.nombre AS marca_nombre, m.activo AS marca_activo,
+                    c.nombre AS categoria_nombre, c.categoria_padre_id AS categoria_padre_id, c.activo AS categoria_activo,
+                    cp.nombre AS categoria_padre_nombre, cp.activo AS categoria_padre_activo
+                FROM productos p
+                JOIN marcas m ON m.id = p.marca_id
+                JOIN categorias c ON c.id = p.categoria_id
+                LEFT JOIN categorias cp ON cp.id = c.categoria_padre_id';
+
+        $where = [];
+        $params = [];
+
+        if ($subcategoriaId !== null) {
+            // subcategoría exacta; si se indica categoría principal, verificar que corresponda
+            if ($categoriaId !== null && !$this->subcategoriaPertenece($subcategoriaId, $categoriaId)) {
+                return [];   // la subcategoría no existe o no pertenece a la categoría principal
+            }
+            $where[] = 'p.categoria_id = ?';
+            $params[] = $subcategoriaId;
+        } elseif ($categoriaId !== null) {
+            // categoría principal: productos directos + en sus subcategorías (sin duplicar)
+            $where[] = '(p.categoria_id = ? OR p.categoria_id IN (SELECT id FROM categorias WHERE categoria_padre_id = ?))';
+            $params[] = $categoriaId;
+            $params[] = $categoriaId;
+        }
+
+        if (!empty($where)) {
+            $sql .= ' WHERE ' . implode(' AND ', $where);   // 'where' armado por la clase; valores van en ?
+        }
+        $sql .= ' ORDER BY p.nombre';
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($params);
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    // Un producto por id (con marca + categoría + padre), o null si no existe / id inválido.
+    public function obtenerPorId($id): ?array
+    {
+        $id = $this->idValido($id);
+        if ($id === null) {
+            return null;
+        }
+
+        $sql = 'SELECT
+                    p.id, p.nombre, p.descripcion, p.modelo, p.precio, p.imagen, p.destacado, p.activo,
+                    p.categoria_id, p.marca_id,
+                    m.nombre AS marca_nombre, m.activo AS marca_activo,
+                    c.nombre AS categoria_nombre, c.categoria_padre_id AS categoria_padre_id, c.activo AS categoria_activo,
+                    cp.nombre AS categoria_padre_nombre, cp.activo AS categoria_padre_activo
+                FROM productos p
+                JOIN marcas m ON m.id = p.marca_id
+                JOIN categorias c ON c.id = p.categoria_id
+                LEFT JOIN categorias cp ON cp.id = c.categoria_padre_id
+                WHERE p.id = ?
+                LIMIT 1';
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute([$id]);
+
+        $producto = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return $producto === false ? null : $producto;
+    }
+
+    /*
+     * crear(...): insertar producto ACTIVO (activo=1).
+     * Parámetros simples (en orden), nombres en español:
+     *   $nombre       string no vacío, <=150
+     *   $descripcion  string no vacío
+     *   $precio       numérico > 0, <= 99999999.99, compatible con DECIMAL(10,2)
+     *   $categoriaId  int id de categoría EXISTENTE
+     *   $marcaId      int id de marca EXISTENTE
+     *   $imagen       string no vacío, <=255 (referencia de archivo; sin validar formato/peso todavía)
+     *   $modelo       opcional string|null, <=100
+     *   $destacado    0|1 (por defecto 0)
+     * Devuelve true si insertó; false si la validación falla. (No exige nombre de producto único.)
+     */
+    public function crear($nombre, $descripcion, $precio, $categoriaId, $marcaId, $imagen, $modelo = null, $destacado = 0): bool
+    {
+        if (!$this->datosValidos($nombre, $descripcion, $precio, $categoriaId, $marcaId, $imagen, $modelo, $destacado)) {
+            return false;
+        }
+
+        $sql = 'INSERT INTO productos
+                    (nombre, descripcion, modelo, precio, imagen, destacado, activo, categoria_id, marca_id)
+                VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)';
+        $stmt = $this->pdo->prepare($sql);
+
+        return $stmt->execute([
+            trim($nombre),
+            $descripcion,
+            $this->modeloNormalizado($modelo),
+            $this->precioNormalizado($precio),
+            trim($imagen),
+            ((string) $destacado === '1' || $destacado === 1) ? 1 : 0,
+            $this->idValido($categoriaId),
+            $this->idValido($marcaId),
+        ]);
+    }
+
+    /*
+     * modificar(...): actualizar producto existente (no toca `activo`; eso es cambiarEstado).
+     * Mismos parámetros que crear + $id estricto primero. Devuelve true si actualizó; false si falla.
+     */
+    public function modificar($id, $nombre, $descripcion, $precio, $categoriaId, $marcaId, $imagen, $modelo = null, $destacado = 0): bool
+    {
+        $id = $this->idValido($id);
+        if ($id === null) {
+            return false;
+        }
+        if ($this->obtenerPorId($id) === null) {
+            return false;   // producto a modificar debe existir
+        }
+        if (!$this->datosValidos($nombre, $descripcion, $precio, $categoriaId, $marcaId, $imagen, $modelo, $destacado)) {
+            return false;
+        }
+
+        $sql = 'UPDATE productos
+                SET nombre = ?, descripcion = ?, modelo = ?, precio = ?, imagen = ?, destacado = ?, categoria_id = ?, marca_id = ?
+                WHERE id = ?';
+        $stmt = $this->pdo->prepare($sql);
+
+        return $stmt->execute([
+            trim($nombre),
+            $descripcion,
+            $this->modeloNormalizado($modelo),
+            $this->precioNormalizado($precio),
+            trim($imagen),
+            ((string) $destacado === '1' || $destacado === 1) ? 1 : 0,
+            $this->idValido($categoriaId),
+            $this->idValido($marcaId),
+            $id,
+        ]);
+    }
+
+    // Activar/inactivar mediante BAJA LÓGICA. No se borra (no DELETE). Estado estricto 0/1. id estricto.
+    public function cambiarEstado($id, $activo): bool
+    {
+        $id = $this->idValido($id);
+        if ($id === null) {
+            return false;
+        }
+        if (!($activo === 0 || $activo === 1 || $activo === '0' || $activo === '1')) {
+            return false;   // solamente 0 o 1
+        }
+        $activo = ((string) $activo === '1') ? 1 : 0;
+
+        if ($this->obtenerPorId($id) === null) {
+            return false;
+        }
+
+        $sql = 'UPDATE productos SET activo = ? WHERE id = ?';
+        $stmt = $this->pdo->prepare($sql);
+
+        return $stmt->execute([$activo, $id]);
+    }
+
+    // --- helpers privados ---
+
+    // valida todos los campos comunes de crear/modificar
+    private function datosValidos($nombre, $descripcion, $precio, $categoriaId, $marcaId, $imagen, $modelo, $destacado): bool
+    {
+        // nombre
+        if (!is_string($nombre)) return false;
+        $nombre = trim($nombre);
+        if ($nombre === '' || mb_strlen($nombre, 'UTF-8') > 150) return false;
+
+        // descripción obligatoria (no vacía); tipo string
+        if (!is_string($descripcion) || trim($descripcion) === '') return false;
+
+        // precio numérico > 0, compatible con DECIMAL(10,2)
+        if (!$this->precioValido($precio)) return false;
+
+        // categoría y marca existentes
+        $categoriaId = $this->idValido($categoriaId);
+        $marcaId = $this->idValido($marcaId);
+        if ($categoriaId === null || !$this->categoriaExiste($categoriaId)) return false;
+        if ($marcaId === null || !$this->marcaExiste($marcaId)) return false;
+
+        // imagen obligatoria como referencia, <=255; tipo string (no se valida formato/peso todavía)
+        if (!is_string($imagen)) return false;
+        $imagen = trim($imagen);
+        if ($imagen === '' || mb_strlen($imagen, 'UTF-8') > 255) return false;
+
+        // modelo opcional; si viene, string <=100
+        if ($modelo !== null) {
+            if (!is_string($modelo)) return false;
+            if (mb_strlen(trim($modelo), 'UTF-8') > 100) return false;
+        }
+
+        // destacado estricto 0/1
+        if (!($destacado === 0 || $destacado === 1 || $destacado === '0' || $destacado === '1')) return false;
+
+        return true;
+    }
+
+    // precio: rechaza bool/array/no numérico; >0; <=99999999.99; compatible con DECIMAL(10,2) (máx 2 decimales)
+    private function precioValido($precio): bool
+    {
+        if (is_bool($precio) || is_array($precio) || $precio === null) return false;
+        if (!is_numeric($precio)) return false;
+
+        $n = filter_var($precio, FILTER_VALIDATE_FLOAT);
+        if ($n === false) return false;
+        if ($n <= 0) return false;
+        if ($n > 99999999.99) return false;        // DECIMAL(10,2)
+
+        // no más de 2 decimales (compatible con DECIMAL(10,2))
+        $s = (string) $precio;
+        if (preg_match('/[eE]/', $s)) { /* notación científica -> evaluar por valor */ }
+        $round = round($n, 2);
+        // comparar representación decimal normalizada
+        if (abs($n - $round) > 0.0000001) return false;
+
+        return true;
+    }
+
+    private function precioNormalizado($precio): string
+    {
+        return number_format((float) $precio, 2, '.', '');   // string seguro para DECIMAL(10,2)
+    }
+
+    private function modeloNormalizado($modelo): ?string
+    {
+        if ($modelo === null) return null;
+        $m = trim((string) $modelo);
+        return $m === '' ? null : $m;
+    }
+
+    private function categoriaExiste(int $id): bool
+    {
+        $stmt = $this->pdo->prepare('SELECT COUNT(*) FROM categorias WHERE id = ?');
+        $stmt->execute([$id]);
+        return ((int) $stmt->fetchColumn()) > 0;
+    }
+
+    private function marcaExiste(int $id): bool
+    {
+        $stmt = $this->pdo->prepare('SELECT COUNT(*) FROM marcas WHERE id = ?');
+        $stmt->execute([$id]);
+        return ((int) $stmt->fetchColumn()) > 0;
+    }
+
+    // ¿la subcategoría $subcategoriaId existe y su categoria_padre_id es la categoría principal $categoriaId?
+    private function subcategoriaPertenece(int $subcategoriaId, int $categoriaId): bool
+    {
+        $stmt = $this->pdo->prepare('SELECT COUNT(*) FROM categorias WHERE id = ? AND categoria_padre_id = ?');
+        $stmt->execute([$subcategoriaId, $categoriaId]);
+        return ((int) $stmt->fetchColumn()) > 0;
+    }
+
+    // id estricto: entero positivo; rechaza arrays/bool/null/no numérico/junk; FILTER_VALIDATE_INT; sin cast silencioso.
+    private function idValido($valor): ?int
+    {
+        if ($valor === null || is_array($valor) || is_bool($valor)) return null;
+        if (!is_int($valor) && !is_string($valor)) return null;
+
+        $n = filter_var($valor, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        return $n === false ? null : $n;
+    }
+}
