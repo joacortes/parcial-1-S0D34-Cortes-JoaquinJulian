@@ -1,0 +1,4 @@
+# Directorio de imágenes: no ejecutar scripts. Solo se sirven los archivos.
+php_flag engine off
+SetHandler default-handler
+Options -ExecCGI

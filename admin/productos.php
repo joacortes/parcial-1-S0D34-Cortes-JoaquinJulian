@@ -13,15 +13,13 @@ require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../modelos/Producto.php';
 require_once __DIR__ . '/../modelos/Categoria.php';
 require_once __DIR__ . '/../modelos/Marca.php';
+require_once __DIR__ . '/../inc/imagenes.php';
 
 // ---- token CSRF ----
 if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
 $csrfToken = $_SESSION['csrf_token'];
-
-// ---- imágenes disponibles (archivos reales en assets/img; sin rutas externas/arbitrarias) ----
-$imagenes = imagenesDisponibles();
 
 // ---- filtros (GET estricto) ----
 $filtroCategoria = idValido($_GET['categoria'] ?? null);
@@ -36,7 +34,7 @@ $precioForm = '';
 $categoriaForm = null;
 $subcategoriaForm = null;
 $marcaForm = null;
-$imagenForm = $imagenes[0] ?? '';
+$imagenForm = '';
 $destacadoForm = 0;
 $activoForm = 1;
 
@@ -109,7 +107,6 @@ try {
             $marcaForm = idValido($_POST['marca_id'] ?? null);
             $categoriaForm = idValido($_POST['categoria_id'] ?? null);
             $subcategoriaForm = idValido($_POST['subcategoria_id'] ?? null);
-            $imagenForm = leerTexto($_POST['imagen'] ?? null);
             $destacadoForm = (isset($_POST['destacado']) && (string) $_POST['destacado'] === '1') ? 1 : 0;
 
             $editarId = null;
@@ -118,32 +115,76 @@ try {
                 if ($editarId === null) { $mensaje = 'Identificador de producto inválido.'; $tipo = 'error'; }
             }
 
-            // validación servidor
+            // imagen ACTUAL (para conservar en modificación si no se sube una nueva)
+            $imagenActual = null;
+            if ($accion === 'modificar' && $editarId !== null) {
+                $actual = $producto->obtenerPorId($editarId);
+                $imagenActual = $actual !== null ? $actual['imagen'] : null;
+                $imagenForm = $imagenActual ?? $imagenForm;   // para preview
+            }
+
+            // ---- validación de los DEMÁS campos ANTES de guardar físicamente una imagen ----
             $error = null;
             if ($tipo !== 'error') {
-                $error = validarProducto($nombreForm, $descripcionForm, $modeloForm, $precioForm, $marcaForm, $categoriaForm, $subcategoriaForm, $imagenForm, $destacadoForm, $imagenes, $categoria, $marca);
+                $error = validarProducto($nombreForm, $descripcionForm, $modeloForm, $precioForm, $marcaForm, $categoriaForm, $subcategoriaForm, $destacadoForm, $categoria, $marca);
                 if ($error !== null) { $mensaje = $error; $tipo = 'error'; }
             }
 
+            // ---- procesamiento de imagen (CSRF ya validado antes) ----
+            $imagenNombre = null;       // nombre a guardar en BD
+            $imagenNuevaCreada = null;  // ruta del archivo nuevo a limpiar si falla la BD
             if ($tipo !== 'error') {
-                $categoriaEfectiva = $subcategoriaForm ?? $categoriaForm;   // producto en principal o sub
+                $directorioImg = __DIR__ . '/../assets/img';
+                $archivo = $_FILES['imagen'] ?? null;
+                $subioArchivo = is_array($archivo) && (($archivo['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE);
+
+                if ($subioArchivo) {
+                    // hay archivo -> validar + mover (solo tras validar los demás campos)
+                    [$okImg, $nombreImg, $errorImg, $creadoImg] = procesarImagen($archivo, $directorioImg);
+                    if (!$okImg) {
+                        $mensaje = $errorImg . ' Volvé a seleccionar el archivo.'; $tipo = 'error';   // no se guarda; re-seleccionar
+                    } else {
+                        $imagenNombre = $nombreImg;
+                        $imagenNuevaCreada = $creadoImg;
+                        $imagenForm = $nombreImg;
+                    }
+                } elseif ($accion === 'crear') {
+                    // alta: imagen obligatoria
+                    $mensaje = 'La imagen es obligatoria. Seleccioná un archivo JPEG, PNG o WebP. Volvé a seleccionar el archivo.'; $tipo = 'error';
+                } else {
+                    // modificación sin nueva imagen: conservar la actual
+                    $imagenNombre = $imagenActual;
+                }
+            }
+
+            // ---- persistencia ----
+            if ($tipo !== 'error') {
+                $categoriaEfectiva = $subcategoriaForm ?? $categoriaForm;
                 try {
                     if ($accion === 'crear') {
-                        if ($producto->crear($nombreForm, $descripcionForm, $precioForm, $categoriaEfectiva, $marcaForm, $imagenForm, $modeloForm === '' ? null : $modeloForm, $destacadoForm)) {
-                            flash('Producto creado correctamente.', 'exito', $base);
-                        }
+                        $ok = $producto->crear($nombreForm, $descripcionForm, $precioForm, $categoriaEfectiva, $marcaForm, $imagenNombre, $modeloForm === '' ? null : $modeloForm, $destacadoForm);
+                        if ($ok) { flash('Producto creado correctamente.', 'exito', $base); }
+                        // BD falló tras guardar imagen nueva -> limpiar SOLO ese archivo nuevo
+                        if ($imagenNuevaCreada !== null) { @unlink($imagenNuevaCreada); }
                         $mensaje = 'No se pudo crear el producto. Revisá los datos.'; $tipo = 'error';
                     } else {
                         if ($producto->obtenerPorId($editarId) === null) {
+                            if ($imagenNuevaCreada !== null) { @unlink($imagenNuevaCreada); }
                             $mensaje = 'Identificador de producto inválido.'; $tipo = 'error';
-                        } elseif ($producto->modificar($editarId, $nombreForm, $descripcionForm, $precioForm, $categoriaEfectiva, $marcaForm, $imagenForm, $modeloForm === '' ? null : $modeloForm, $destacadoForm)) {
-                            flash('Producto modificado correctamente.', 'exito', $base);
                         } else {
+                            $ok = $producto->modificar($editarId, $nombreForm, $descripcionForm, $precioForm, $categoriaEfectiva, $marcaForm, $imagenNombre, $modeloForm === '' ? null : $modeloForm, $destacadoForm);
+                            if ($ok) { flash('Producto modificado correctamente.', 'exito', $base); }
+                            if ($imagenNuevaCreada !== null) { @unlink($imagenNuevaCreada); }
                             $mensaje = 'No se pudo modificar el producto. Revisá los datos.'; $tipo = 'error';
                         }
                     }
-                } catch (PDOException $e) { $mensaje = 'No se pudo guardar el producto.'; $tipo = 'error'; }
-                  catch (RuntimeException $e) { $mensaje = 'No se pudo guardar el producto.'; $tipo = 'error'; }
+                } catch (PDOException $e) {
+                    if ($imagenNuevaCreada !== null) { @unlink($imagenNuevaCreada); }   // limpiar SOLO el archivo nuevo
+                    $mensaje = 'No se pudo guardar el producto.'; $tipo = 'error';
+                } catch (RuntimeException $e) {
+                    if ($imagenNuevaCreada !== null) { @unlink($imagenNuevaCreada); }
+                    $mensaje = 'No se pudo guardar el producto.'; $tipo = 'error';
+                }
             }
         }
     }
@@ -202,7 +243,7 @@ $esc = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
 
 <h2><?php echo $editarId !== null ? 'Modificar producto' : 'Alta'; ?></h2>
 
-<form method="post" action="productos.php<?php echo $filtroCategoria !== null ? '?categoria=' . (int) $filtroCategoria . ($filtroSubcategoria !== null ? '&subcategoria=' . (int) $filtroSubcategoria : '') : ''; ?>">
+<form method="post" enctype="multipart/form-data" action="productos.php<?php echo $filtroCategoria !== null ? '?categoria=' . (int) $filtroCategoria . ($filtroSubcategoria !== null ? '&subcategoria=' . (int) $filtroSubcategoria : '') : ''; ?>">
     <input type="hidden" name="accion" value="<?php echo $editarId !== null ? 'modificar' : 'crear'; ?>">
     <input type="hidden" name="csrf_token" value="<?php echo $esc($csrfToken); ?>">
     <input type="hidden" name="filtro_categoria" value="<?php echo $filtroCategoria !== null ? (int) $filtroCategoria : ''; ?>">
@@ -254,12 +295,13 @@ $esc = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
         <?php endforeach; ?>
     </select>
 
-    <label for="imagen">Imagen (archivos existentes en assets/img)</label>
-    <select id="imagen" name="imagen" required>
-        <?php foreach ($imagenes as $img): $sel = ($imagenForm === $img) ? ' selected' : ''; ?>
-            <option value="<?php echo $esc($img); ?>"<?php echo $sel; ?>><?php echo $esc($img); ?></option>
-        <?php endforeach; ?>
-    </select>
+    <label for="imagen">Imagen (JPEG, PNG o WebP · máx 2 MB)</label>
+    <input type="file" id="imagen" name="imagen" accept="image/jpeg,image/png,image/webp">
+    <?php if ($editarId === null): ?>
+        <small>La imagen es obligatoria al crear el producto.</small>
+    <?php else: ?>
+        <small>Si no seleccionás una nueva imagen, se conserva la actual.</small>
+    <?php endif; ?>
     <?php if ($imagenForm !== ''): ?>
         <img src="<?php echo $esc((isset($base_url) ? $base_url : '') . '/assets/img/' . $imagenForm); ?>" alt="<?php echo $esc($nombreForm); ?>" style="max-width:120px;height:auto;">
     <?php endif; ?>
@@ -363,17 +405,6 @@ function leerTexto($valor): string
     return is_string($valor) ? $valor : '';
 }
 
-// imágenes existentes en assets/img (nombres base; sin rutas externas ni arbitrarias)
-function imagenesDisponibles(): array
-{
-    $dir = __DIR__ . '/../assets/img';
-    $exts = 'jpg,jpeg,png,gif,webp';
-    $archivos = glob($dir . '/*.{' . $exts . '}', GLOB_BRACE) ?: [];
-    $nombres = array_map('basename', $archivos);
-    sort($nombres, SORT_NATURAL | SORT_FLAG_CASE);
-    return array_values($nombres);
-}
-
 // ¿subcategoría $sub pertenece a la principal $padre?
 function subPertenece(Categoria $categoria, int $sub, int $padre): bool
 {
@@ -390,7 +421,7 @@ function filtroQuery(?int $categoria, ?int $subcategoria): string
 }
 
 // validación servidor completa; null si ok, string error si no (sin SQL)
-function validarProducto($nombre, $descripcion, $modelo, $precio, $marcaId, $categoriaId, $subcategoriaId, $imagen, $destacado, $imagenes, Categoria $categoria, Marca $marca): ?string
+function validarProducto($nombre, $descripcion, $modelo, $precio, $marcaId, $categoriaId, $subcategoriaId, $destacado, Categoria $categoria, Marca $marca): ?string
 {
     if (!is_string($nombre) || trim($nombre) === '') return 'El nombre es obligatorio.';
     if (mb_strlen(trim($nombre), 'UTF-8') > 150) return 'El nombre no puede superar los 150 caracteres.';
@@ -412,9 +443,6 @@ function validarProducto($nombre, $descripcion, $modelo, $precio, $marcaId, $cat
     if ($subcategoriaId !== null) {
         if (!subPertenece($categoria, $subcategoriaId, $categoriaId)) return 'Subcategoría inexistente o no pertenece a la categoría seleccionada.';
     }
-
-    // imagen: archivo permitido existente (whitelist); sin rutas externas/arbitrarias
-    if (!is_string($imagen) || !in_array($imagen, $imagenes, true)) return 'Imagen inválida. Debe ser un archivo existente en assets/img.';
 
     // destacado estricto 0/1
     if (!($destacado === 0 || $destacado === 1)) return 'Destacado inválido.';
