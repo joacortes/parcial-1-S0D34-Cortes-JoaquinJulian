@@ -20,6 +20,43 @@ require_once 'inc/sidebar.php';
     <button type="submit">Guardar</button>
 </form>
 
+<h2>Perfiles existentes</h2>
+<table>
+    <thead>
+        <tr>
+            <th>Nombre del perfil</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>Administrador</td>
+            <td>Activo</td>
+            <td>
+                <button>Modificar</button>
+                <button>Activar/Inactivar</button>
+            </td>
+        </tr>
+        <tr>
+            <td>Editor</td>
+            <td>Activo</td>
+            <td>
+                <button>Modificar</button>
+                <button>Activar/Inactivar</button>
+            </td>
+        </tr>
+        <tr>
+            <td>Moderador</td>
+            <td>Inactivo</td>
+            <td>
+                <button>Modificar</button>
+                <button>Activar/Inactivar</button>
+            </td>
+        </tr>
+    </tbody>
+</table>
+
 <?php
 require_once 'inc/footer.php';
 
