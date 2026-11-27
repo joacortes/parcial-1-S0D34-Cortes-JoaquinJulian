@@ -1,12 +1,23 @@
 <?php
 
-require_once 'inc/header.php';
+$mensaje = null;
+$tipo = 'exito';
+
+// Formulario de prueba con mensaje SIMULADO: no se envía ni se guarda ningún dato
+// (el envío real y la persistencia corresponden a una etapa posterior).
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $mensaje = 'Mensaje simulado: no se envió ni guardó ningún dato.';
+}
+
+require_once __DIR__ . '/inc/header.php';
 
 ?>
 
 <h2>Contáctenos</h2>
 
-<form>
+<?php require __DIR__ . '/alert.php'; ?>
+
+<form method="post">
     <label for="nombre">Nombre y apellido</label>
     <input type="text" id="nombre" name="nombre" required>
 
