@@ -14,6 +14,7 @@ require_once 'inc/sidebar.php';
     <option>Activos</option>
     <option>Inactivos</option>
 </select>
+<div class="table-responsive">
 <table>
     <tr>
         <th>Comentario</th>
@@ -34,6 +35,7 @@ require_once 'inc/sidebar.php';
         </td>
     </tr>
 </table>
+</div>
 
 <?php
 require_once 'inc/footer.php';

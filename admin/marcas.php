@@ -12,6 +12,7 @@ require_once 'inc/sidebar.php';
 
     <button type="submit">Guardar</button>
 
+    <div class="table-responsive">
     <table>
         <tr>
             <th>Marca</th>
@@ -27,6 +28,7 @@ require_once 'inc/sidebar.php';
             </td>
         </tr>
     </table>
+    </div>
 </form>
 
 <?php

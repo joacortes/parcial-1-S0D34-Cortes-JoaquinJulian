@@ -179,3 +179,15 @@ td {
         width: 100%;
     }
 }
+
+/* Tablas administrativas responsive (clase reutilizable .table-responsive) */
+.table-responsive {
+    width: 100%;                 /* el contenedor no pasa el ancho de la pantalla */
+    overflow-x: auto;            /* scroll horizontal dentro del contenedor */
+    -webkit-overflow-scrolling: touch;
+}
+
+.table-responsive table {
+    margin-top: 0;               /* el margen superior lo lleva el contenedor */
+    min-width: 600px;            /* permite scroll sin ocultar columnas ni acciones */
+}

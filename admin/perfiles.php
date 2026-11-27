@@ -21,6 +21,7 @@ require_once 'inc/sidebar.php';
 </form>
 
 <h2>Perfiles existentes</h2>
+<div class="table-responsive">
 <table>
     <thead>
         <tr>
@@ -56,6 +57,7 @@ require_once 'inc/sidebar.php';
         </tr>
     </tbody>
 </table>
+</div>
 
 <?php
 require_once 'inc/footer.php';

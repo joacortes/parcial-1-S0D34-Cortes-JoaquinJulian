@@ -44,6 +44,7 @@ require_once 'inc/sidebar.php';
 </form>
 
 <h2>Listado</h2>
+<div class="table-responsive">
 <table>
     <thead>
         <tr>
@@ -90,6 +91,7 @@ require_once 'inc/sidebar.php';
     <?php } ?>
     </tbody>
 </table>
+</div>
 
 <?php
 

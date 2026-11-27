@@ -19,6 +19,7 @@ require_once 'inc/sidebar.php';
 
     <button type="submit">Guardar</button>
 </form>
+<div class="table-responsive">
 <table>
     <tr>
         <th>Nombre</th>
@@ -37,6 +38,7 @@ require_once 'inc/sidebar.php';
         </td>
     </tr>
 </table>
+</div>
 
 <?php
 require_once 'inc/footer.php';
