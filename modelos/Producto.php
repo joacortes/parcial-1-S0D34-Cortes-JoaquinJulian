@@ -245,22 +245,21 @@ class Producto
     }
 
     // precio: rechaza bool/array/no numérico; >0; <=99999999.99; compatible con DECIMAL(10,2) (máx 2 decimales)
+    // RECHAZA notación científica ('1e3','1E3','1e-3') y valores no finitos; NO redondea silenciosamente.
     private function precioValido($precio): bool
     {
         if (is_bool($precio) || is_array($precio) || $precio === null) return false;
         if (!is_numeric($precio)) return false;
 
-        $n = filter_var($precio, FILTER_VALIDATE_FLOAT);
-        if ($n === false) return false;
-        if ($n <= 0) return false;
-        if ($n > 99999999.99) return false;        // DECIMAL(10,2)
+        if (preg_match('/[eE]/', (string) $precio)) return false;   // rechazar notación científica
 
-        // no más de 2 decimales (compatible con DECIMAL(10,2))
-        $s = (string) $precio;
-        if (preg_match('/[eE]/', $s)) { /* notación científica -> evaluar por valor */ }
-        $round = round($n, 2);
-        // comparar representación decimal normalizada
-        if (abs($n - $round) > 0.0000001) return false;
+        $n = filter_var($precio, FILTER_VALIDATE_FLOAT);
+        if ($n === false || !is_finite($n)) return false;
+        if ($n <= 0) return false;
+        if ($n > 99999999.99) return false;                          // DECIMAL(10,2)
+
+        // no más de 2 decimales; no se acepta lo que habría que redondear
+        if (abs($n - round($n, 2)) > 0.0000001) return false;
 
         return true;
     }
