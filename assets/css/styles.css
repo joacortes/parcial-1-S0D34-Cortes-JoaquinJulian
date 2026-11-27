@@ -151,3 +151,31 @@ td {
     border-color: #f5c6cb;
     color: #721c24;
 }
+
+/* Detalle de producto responsive (producto.php) */
+.detalle-producto {
+    max-width: 100%;
+    overflow-wrap: break-word;   /* texto largo no desborda */
+    word-wrap: break-word;
+}
+
+.detalle-producto img {
+    max-width: 100%;             /* la imagen no supera el ancho del contenedor */
+    height: auto;                /* mantiene la proporcion */
+    display: block;
+}
+
+.comentario {
+    max-width: 100%;
+    overflow-wrap: break-word;
+}
+
+@media (max-width: 600px) {
+    /* reutiliza el mismo breakpoint mobile existente */
+    .detalle-producto {
+        width: 100%;
+    }
+    .detalle-producto img {
+        width: 100%;
+    }
+}
