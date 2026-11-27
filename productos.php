@@ -46,25 +46,29 @@ foreach($productos as $producto){
     if($mostrar == true){
         $productosFiltrados[] = $producto;
     }
-
-    if($ordenSeleccionado == 'az'){
-        usort($productosFiltrados, function ($a, $b) {
-            return strcmp($a['nombre'], $b['nombre']);
-        });
-    }
-
-    if($ordenSeleccionado == 'za'){
-        usort($productosFiltrados, function ($a, $b) {
-            return strcmp($b['nombre'], $a['nombre']);
-        });
-    }
-
-    if($ordenSeleccionado == 'ranking'){
-        usort($productosFiltrados, function ($a, $b) {
-            return $b['ranking'] - $a['ranking'];
-        });
-    }
 }
+
+// Primero se filtran los productos y después se ordena el resultado (usort FUERA del foreach).
+usort($productosFiltrados, function ($a, $b) use ($ordenSeleccionado) {
+
+    // Prioridad de la consigna: los productos destacados van primero, después el resto.
+    $destacados = ((int)$b['destacado']) - ((int)$a['destacado']);
+    if($destacados !== 0){
+        return $destacados;
+    }
+
+    // Orden secundario según la opción elegida (cuatro criterios; sin BD todavía).
+    switch($ordenSeleccionado){
+        case 'az':
+            return strcmp($a['nombre'], $b['nombre']);
+        case 'za':
+            return strcmp($b['nombre'], $a['nombre']);
+        case 'ranking':
+            return ((int)$b['ranking']) - ((int)$a['ranking']);
+        default: // 'destacados'
+            return 0;
+    }
+});
 
 require_once 'inc/header.php';
 ?>
