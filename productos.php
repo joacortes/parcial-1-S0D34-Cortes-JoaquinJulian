@@ -117,14 +117,7 @@ require_once 'inc/header.php';
 
     ?>
 
-    <article class="producto">
-        <img src="<?php echo $base_url; ?>/assets/img/<?php echo $producto['imagen']; ?>" alt="<?php echo $producto['nombre']; ?>">
-        <h3><?php echo $producto['nombre']; ?></h3>
-        <p><?php echo $producto['marca']; ?></p>
-        <p>$<?php echo $producto['precio']; ?></p>
-        <p>Ranking: <?php echo $producto['ranking']; ?>/5</p>
-        <a href="producto.php?id=<?php echo $producto['id']; ?>">Ver detalle</a>
-    </article>
+    <?php require __DIR__ . '/inc/producto-card.php'; ?>
     <?php
         }
     }
