@@ -109,6 +109,10 @@ class Categoria
             return false;                         // nombre obligatorio
         }
 
+        if (mb_strlen($nombre, 'UTF-8') > 100) {
+            return false;                         // nombre no supera los 100 caracteres
+        }
+
         if (!$this->padreValido($padreId)) {
             return false;                         // padre inexistente o no es principal
         }
@@ -132,6 +136,10 @@ class Categoria
 
         if ($nombre === '') {
             return false;                         // nombre obligatorio
+        }
+
+        if (mb_strlen($nombre, 'UTF-8') > 100) {
+            return false;                         // nombre no supera los 100 caracteres
         }
 
         if ($this->obtenerPorId($id) === null) {
