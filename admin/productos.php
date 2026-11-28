@@ -377,8 +377,7 @@ $esc = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
                     <input type="hidden" name="csrf_token" value="<?php echo $esc($csrfToken); ?>">
                     <button type="submit"><?php echo ((int) $p['activo'] === 1) ? 'Inactivar' : 'Activar'; ?></button>
                 </form>
-                <!-- Acceso a comentarios del producto: PENDIENTE hasta el módulo de comentarios -->
-                <button type="button" disabled>Ver comentarios</button>
+                <a href="comentarios.php?producto=<?php echo (int) $p['id']; ?>">Ver comentarios</a>
             </td>
         </tr>
     <?php endforeach; endif; ?>
