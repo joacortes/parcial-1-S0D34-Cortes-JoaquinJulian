@@ -205,6 +205,143 @@ class Producto
         return $stmt->execute([$activo, $id]);
     }
 
+    /* ===================== SITIO PÚBLICO (no modifica lo administrativo) ===================== */
+
+    /*
+     * Regla de visibilidad pública (consigna instancia 2):
+     *   p.activo=1 AND marca.activo=1 AND categoria.activo=1 AND (no padre OR padre.activo=1)
+     * JOIN marca + categoría + LEFT JOIN categoría padre.
+     */
+    private const VISIBLE_WHERE = 'p.activo = 1 AND m.activo = 1 AND c.activo = 1 AND (c.categoria_padre_id IS NULL OR cp.activo = 1)';
+
+    // subconsulta agrupada de comentarios aprobados (no duplica productos; ranking 0 si no hay aprobados)
+    private const RANKING_JOIN = "LEFT JOIN (
+                        SELECT producto_id, COUNT(*) AS comentarios_aprobados, AVG(ranking) AS ranking_promedio
+                        FROM comentarios WHERE aprobado = 1 GROUP BY producto_id
+                    ) r ON r.producto_id = p.id";
+
+    private const VISIBLE_JOINS = 'FROM productos p
+                JOIN marcas m ON m.id = p.marca_id
+                JOIN categorias c ON c.id = p.categoria_id
+                LEFT JOIN categorias cp ON cp.id = c.categoria_padre_id';
+
+    private const VISIBLE_CAMPOS = 'p.id, p.nombre, p.descripcion, p.modelo, p.precio, p.imagen, p.destacado, p.activo,
+                    p.categoria_id, p.marca_id,
+                    m.nombre AS marca_nombre, c.nombre AS categoria_nombre, c.categoria_padre_id AS categoria_padre_id,
+                    cp.nombre AS categoria_padre_nombre,
+                    COALESCE(r.ranking_promedio, 0) AS ranking_promedio,
+                    COALESCE(r.comentarios_aprobados, 0) AS comentarios_aprobados';
+
+    // ORDER BY seguro: whitelist de opciones; no se concatena entrada del usuario. Destacados SIEMPRE primero.
+    private const ORDENES = [
+        'destacados' => 'p.nombre ASC',                 // solo destacados-primero + az
+        'ranking'    => 'COALESCE(r.ranking_promedio,0) DESC',
+        'az'         => 'p.nombre ASC',
+        'za'         => 'p.nombre DESC',
+    ];
+
+    /*
+     * obtenerVisibles($categoriaId=null,$subcategoriaId=null,$marcaId=null,$orden=null):
+     * productos VISIBLES + ranking promedio (aprobados) + comentarios_aprobados. Filtros combinables.
+     *  - categoria principal: incluye directos + subcategorías.
+     *  - subcategoria: verifica pertenencia a la categoría principal si se pasan ambas.
+     *  - marca. ids estrictos; null=sin filtrar; inválido -> [].
+     *  - orden: 'destacados' | 'ranking' | 'az' | 'za'; destacados SIEMPRE primero; lista permitida.
+     */
+    public function obtenerVisibles($categoriaId = null, $subcategoriaId = null, $marcaId = null, $orden = null): array
+    {
+        $args = func_get_args();
+        $categoriaRaw = $args[0] ?? null;
+        $subcategoriaRaw = $args[1] ?? null;
+        $marcaRaw = $args[2] ?? null;
+
+        $categoriaId = $this->idValido($categoriaRaw);
+        $subcategoriaId = $this->idValido($subcategoriaRaw);
+        $marcaId = $this->idValido($marcaRaw);
+
+        // si se pasa un valor no-null pero no es id válido -> sin resultados
+        if ($categoriaRaw !== null && $categoriaId === null) return [];
+        if ($subcategoriaRaw !== null && $subcategoriaId === null) return [];
+        if ($marcaRaw !== null && $marcaId === null) return [];
+
+        $ordenKey = (is_string($orden) && isset(self::ORDENES[$orden])) ? $orden : 'destacados';
+        $ordenSql = 'p.destacado DESC, ' . self::ORDENES[$ordenKey];   // valor de whitelist; no input concatenado
+
+        $where = [self::VISIBLE_WHERE];
+        $params = [];
+
+        if ($subcategoriaId !== null) {
+            if ($categoriaId !== null && !$this->subcategoriaPertenece($subcategoriaId, $categoriaId)) return [];
+            $where[] = 'p.categoria_id = ?';
+            $params[] = $subcategoriaId;
+        } elseif ($categoriaId !== null) {
+            $where[] = '(p.categoria_id = ? OR p.categoria_id IN (SELECT id FROM categorias WHERE categoria_padre_id = ?))';
+            $params[] = $categoriaId; $params[] = $categoriaId;
+        }
+        if ($marcaId !== null) {
+            $where[] = 'p.marca_id = ?';
+            $params[] = $marcaId;
+        }
+
+        $sql = 'SELECT ' . self::VISIBLE_CAMPOS . ' ' . self::VISIBLE_JOINS . ' ' . self::RANKING_JOIN
+             . ' WHERE ' . implode(' AND ', $where)
+             . ' ORDER BY ' . $ordenSql;
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($params);
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    // obtenerVisiblePorId($id): producto VISIBLE por id + ranking, o null.
+    public function obtenerVisiblePorId($id): ?array
+    {
+        $id = $this->idValido($id);
+        if ($id === null) return null;
+
+        $sql = 'SELECT ' . self::VISIBLE_CAMPOS . ' ' . self::VISIBLE_JOINS . ' ' . self::RANKING_JOIN
+             . ' WHERE ' . self::VISIBLE_WHERE . ' AND p.id = ? LIMIT 1';
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute([$id]);
+
+        $producto = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $producto === false ? null : $producto;
+    }
+
+    /*
+     * obtenerParaInicio(): hasta 6 productos visibles al azar entre los 10 mejores candidatos.
+     * Consigna (instancia 2): "muestra 6 productos elegidos al azar entre los 10 mejor ranqueados
+     *   o los marcados como destacados."
+     * Criterio aplicado:
+     *   pool = productos VISIBLES AND ( p.destacado = 1  OR  entre los 10 con mayor ranking_promedio
+     *          de comentarios aprobados  [COALESCE(...,0)], desempate destacado + id ).
+     *   De ese pool se eligen 6 al azar. Ranking promedio NO se almacena; se calcula.
+     */
+    public function obtenerParaInicio(): array
+    {
+        $sql = 'SELECT ' . self::VISIBLE_CAMPOS . ' ' . self::VISIBLE_JOINS . ' ' . self::RANKING_JOIN
+             . ' WHERE ' . self::VISIBLE_WHERE
+             . ' ORDER BY COALESCE(r.ranking_promedio,0) DESC, p.destacado DESC, p.id';
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute();
+        $todos = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        // ids de los 10 mejor ranqueados (ya ordenados)
+        $top10 = [];
+        foreach (array_slice($todos, 0, 10) as $p) { $top10[] = (int) $p['id']; }
+
+        // pool: destacados OR en top-10 por ranking
+        $pool = [];
+        foreach ($todos as $p) {
+            if ((int) $p['destacado'] === 1 || in_array((int) $p['id'], $top10, true)) { $pool[] = $p; }
+        }
+
+        shuffle($pool);                       // selección al azar
+        return array_slice($pool, 0, 6);      // hasta 6
+    }
+
     // --- helpers privados ---
 
     // valida todos los campos comunes de crear/modificar

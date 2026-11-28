@@ -118,6 +118,28 @@ class Comentario
         return $stmt->execute([$aprobado, $id]);
     }
 
+    // comentarios APROBADOS de un producto (id estricto), orden fecha_creacion DESC. No duplica. (uso público futuro.)
+    public function obtenerAprobadosPorProducto($productoId): array
+    {
+        $productoId = $this->idValido($productoId);
+        if ($productoId === null) {
+            return [];
+        }
+
+        $sql = 'SELECT
+                    c.id, c.producto_id, c.email, c.comentario, c.ranking, c.ip, c.aprobado, c.fecha_creacion,
+                    p.nombre AS producto_nombre
+                FROM comentarios c
+                JOIN productos p ON p.id = c.producto_id
+                WHERE c.producto_id = ? AND c.aprobado = 1
+                ORDER BY c.fecha_creacion DESC, c.id DESC';
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute([$productoId]);
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
     // --- helpers privados ---
 
     // id estricto: entero positivo; rechaza arrays/bool/null/no numérico/junk; FILTER_VALIDATE_INT; sin cast silencioso.
