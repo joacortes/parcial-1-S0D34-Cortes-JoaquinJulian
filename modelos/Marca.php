@@ -152,6 +152,22 @@ class Marca
         return $stmt->execute([$activo, $id]);
     }
 
+    /* ===================== SITIO PÚBLICO (no modifica lo administrativo) ===================== */
+
+    // marcas ACTIVAS (activo=1), ORDER BY nombre. Para el sitio público.
+    public function obtenerActivas(): array
+    {
+        $sql = 'SELECT id, nombre, activo
+                FROM marcas
+                WHERE activo = 1
+                ORDER BY nombre';
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute();
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
     // --- helpers privados ---
 
     private function nombreValido(string $nombre): bool
