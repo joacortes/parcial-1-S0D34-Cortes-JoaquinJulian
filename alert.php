@@ -4,7 +4,7 @@
 // $mensaje: texto del mensaje (se escapa con htmlspecialchars).
 // $tipo: 'exito' | 'error' (por defecto 'exito'). El componente no hace nada si no hay $mensaje.
 
-if (isset($mensaje)) {
+if (isset($mensaje) && trim((string) $mensaje) !== '') {   // no renderizar alerta vacía ni solo-espacios
 
     $tipo = isset($tipo) ? $tipo : 'exito';
 

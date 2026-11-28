@@ -1,9 +1,13 @@
 <?php
 
 // Detalle dinámico (instancia 2): producto desde MariaDB vía Producto; comentarios aprobados vía Comentario.
-// No se escribe SQL aquí. data/data.php NO se usa (no se elimina del repo). No public submission de comentarios.
-// SEGURIDAD: validar + resolver ANTES de renderizar el header (no se emite salida previa) para poder enviar http_response_code(404).
-// PRODUCTO inexistente/id inválido/no visible -> 404 real. ERROR de BD -> NO 404 (se informa), sin info técnica.
+// No se escribe SQL aquí. data/data.php NO se usa. No public submission de comentarios.
+// Toda la validación + resolución ocurre ANTES de renderizar el header (no se emite salida previa):
+//   - id ausente/id inválido -> HTTP 404 ANTES de instanciar Producto o conectar a MariaDB.
+//   - producto inexistente o NO visible -> HTTP 404.
+//   - error de BD (producto) -> HTTP 500, NO 404.
+//   - error al recuperar comentarios aprobados -> $errorComentarios + HTTP 500, distinto de "no hay comentarios".
+// Sin info técnica/credenciales/trazas.
 
 require_once __DIR__ . '/modelos/Producto.php';
 require_once __DIR__ . '/modelos/Comentario.php';
@@ -19,39 +23,48 @@ function idValidoDetalle($valor): ?int
 
 $id = idValidoDetalle($_GET['id'] ?? null);
 
-$producto = null;
-$comentarios = [];
-$errorBD = false;
-
-try {
-    $productoModel = new Producto();                 // database() puede lanzar RuntimeException
-    if ($id !== null) {
-        $producto = $productoModel->obtenerVisiblePorId($id);   // null si inexistente o NO visible
-    }
-} catch (PDOException $e) { $errorBD = true; }       // error de BD, no "no encontrado"
-  catch (RuntimeException $e) { $errorBD = true; }   // incluye conexión; no se expone info técnica
-
-// ---- 404 real ANTES de cualquier salida/header ----
-if (!$errorBD && $producto === null) {
+// ---- HTTP 404 ANTES de instanciar Producto o conectar a MariaDB ----
+if ($id === null) {
     http_response_code(404);
     require_once __DIR__ . '/404.php';
     exit;
 }
 
-// comentarios aprobados (solo si el producto es visible); error aquí NO es 404
-if (!$errorBD) {
+$producto = null;
+$comentarios = [];
+$errorBD = false;
+$errorComentarios = false;
+
+try {
+    $productoModel = new Producto();                 // aquí recién se instancia + se conecta (database())
+    $producto = $productoModel->obtenerVisiblePorId($id);   // null si inexistente o NO visible
+} catch (PDOException $e) { $errorBD = true; }       // error de BD, no "no encontrado"
+  catch (RuntimeException $e) { $errorBD = true; }   // incluye conexión; no se expone info técnica
+
+// ---- error de BD: HTTP 500, NO 404 ----
+if ($errorBD) {
+    http_response_code(500);
+} elseif ($producto === null) {
+    // ---- producto inexistente o no visible: HTTP 404 ----
+    http_response_code(404);
+    require_once __DIR__ . '/404.php';
+    exit;
+} else {
+    // comentarios aprobados (producto visible); error aquí NO es 404 y se DISTINGUE de "no hay comentarios"
     try {
         $comentarioModel = new Comentario();
         $comentarios = $comentarioModel->obtenerAprobadosPorProducto((int) $producto['id']);
-    } catch (PDOException $e) { $comentarios = []; }
-      catch (RuntimeException $e) { $comentarios = []; }
+    } catch (PDOException $e) { $errorComentarios = true; $comentarios = []; }
+      catch (RuntimeException $e) { $errorComentarios = true; $comentarios = []; }
+
+    if ($errorComentarios) { http_response_code(500); }   // HTTP 500 por error al recuperar comentarios
 }
 
-$base = (isset($GLOBALS['base_url']) ? $GLOBALS['base_url'] : '');
-// require config para $base_url (header también lo hace; aquí para construir rutas antes)
+// $base_url (config; header también lo hace)
 require_once __DIR__ . '/config/config.php';
 $base_url = isset($base_url) ? $base_url : '';
 
+// ---- header recién ahora (código HTTP ya fijado) ----
 require_once __DIR__ . '/inc/header.php';
 
 $e = static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
@@ -61,7 +74,7 @@ $e = static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
 <?php if ($errorBD): ?>
 
     <h2>No se pudo cargar el producto.</h2>
-    <p>Ocurrió un error al acceder a los datos. Intentá nuevamente más tarde.</p>   <!-- error de BD, no 404; sin info técnica -->
+    <p>Ocurrió un error al acceder a los datos. Intentá nuevamente más tarde.</p>   <!-- error de BD; no 404; sin info técnica -->
     <a href="<?php echo $e($base_url . '/productos.php'); ?>">Volver al catálogo</a>
 
 <?php else: ?>
@@ -87,7 +100,9 @@ $e = static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
 <p><a href="<?php echo $e($base_url . '/productos.php'); ?>">Volver al catálogo</a></p>
 
 <h3>Comentarios aprobados</h3>
-<?php if (empty($comentarios)): ?>
+<?php if ($errorComentarios): ?>
+    <p>No se pudieron cargar los comentarios. Intentá nuevamente más tarde.</p>   <!-- error al recuperar comentarios; no es "no hay"; sin info técnica -->
+<?php elseif (empty($comentarios)): ?>
     <p>No hay comentarios aprobados.</p>
 <?php else: foreach ($comentarios as $comentario): ?>
     <article class="comentario">

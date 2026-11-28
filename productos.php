@@ -1,10 +1,10 @@
 <?php
 
 // Catálogo público dinámico (instancia 2): productos desde MariaDB vía clase Producto.
-// No se escribe SQL aquí. Filtros + ordenamiento seguros. data/data.php NO se elimina (producto.php lo usa; aquí ya no).
-// producto.php no se modifica. 
+// No se escribe SQL aquí. Filtros + ordenamiento seguros. data/data.php NO se elimina, pero aquí ya no se usa.
+// Lógica ANTES de renderizar el header para poder fijar el código HTTP (500) sin salida previa.
+// $errorBD distingue ERROR de conexión/consulta de LISTADO VACÍO (no hay productos que coincidan). HTTP 200 si listado válido (aunque vacío).
 
-require_once __DIR__ . '/inc/header.php';
 require_once __DIR__ . '/modelos/Producto.php';
 require_once __DIR__ . '/modelos/Categoria.php';
 require_once __DIR__ . '/modelos/Marca.php';
@@ -23,13 +23,12 @@ $filtroCategoria = idValidoCatalogo($_GET['categoria'] ?? null);
 $filtroSubcategoria = idValidoCatalogo($_GET['subcategoria'] ?? null);
 $filtroMarca = idValidoCatalogo($_GET['marca'] ?? null);
 
-// ¿filtro presente (no vacío) pero inválido? -> no se convierte en sin-filtrar
 function filtroInvalido(string $nombre): bool
 {
     if (!array_key_exists($nombre, $_GET)) return false;
     $v = $_GET[$nombre];
-    if ($v === null || $v === '') return false;     // ausente / vacío -> sin filtrar
-    return idValidoCatalogo($v) === null;           // arrays/no-numéricos/junk -> inválido
+    if ($v === null || $v === '') return false;
+    return idValidoCatalogo($v) === null;
 }
 $filtrosValidos = !filtroInvalido('categoria') && !filtroInvalido('subcategoria') && !filtroInvalido('marca');
 
@@ -55,26 +54,17 @@ try {
     if ($filtroCategoria !== null) {
         $subcategorias = $categoria->obtenerSubcategoriasActivas($filtroCategoria);
     }
-    // marcas activas
-    $marcas = $marca->obtenerActivas();
-
-    // validación de pertenencia de la subcategoría (no amplía listado si no corresponde)
-    if ($filtroSubcategoria !== null && $filtroCategoria !== null) {
-        // obtenerVisibles ya lo resuelve; el modelo excluye sub no correspondiente -> sin resultados
-    }
+    $marcas = $marca->obtenerActivas();   // marcas activas
 } catch (PDOException $e) { $errorBD = true; $productos = []; }
   catch (RuntimeException $e) { $errorBD = true; $productos = []; }
 
-// helper de query para conservar filtros
+// HTTP 500 ANTES de renderizar cualquier salida
+if ($errorBD) { http_response_code(500); }
+
+require_once __DIR__ . '/inc/header.php';
+
+// helper de escapado
 $e = static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
-$queryFiltros = static function (array $overrides = []) use ($filtroCategoria, $filtroSubcategoria, $filtroMarca, $orden): string {
-    $q = array_filter([
-        'categoria' => $filtroCategoria, 'subcategoria' => $filtroSubcategoria, 'marca' => $filtroMarca, 'orden' => $orden,
-    ], fn($v) => $v !== null && $v !== '');
-    $q = array_merge($q, $overrides);
-    $q = array_filter($q, fn($v) => $v !== null && $v !== '');
-    return empty($q) ? '' : '?' . http_build_query($q);
-};
 
 ?>
 
@@ -119,9 +109,9 @@ $queryFiltros = static function (array $overrides = []) use ($filtroCategoria, $
 
 <div class="productos">
     <?php if ($errorBD): ?>
-        <p>Ocurrió un error al cargar los productos.</p>   <!-- error de conexión, distinto de listado vacío; sin info técnica -->
+        <p>Ocurrió un error al cargar los productos. Intentá nuevamente más tarde.</p>   <!-- error de conexión/consulta; distinto de vacío; sin info técnica -->
     <?php elseif (empty($productos)): ?>
-        <p>No hay productos para mostrar.</p>              <!-- listado sin resultados -->
+        <p>No hay productos para mostrar.</p>                                            <!-- listado sin resultados (HTTP 200) -->
     <?php else: foreach ($productos as $producto): ?>
         <?php require __DIR__ . '/inc/producto-card.php'; ?>   <!-- require, NO require_once; tarjeta reutilizable -->
     <?php endforeach; endif; ?>
