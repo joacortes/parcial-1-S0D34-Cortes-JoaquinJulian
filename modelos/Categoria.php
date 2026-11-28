@@ -181,6 +181,53 @@ class Categoria
         return $stmt->execute([(int) (bool) $activo, (int) $id]);
     }
 
+    /* ===================== SITIO PÚBLICO (no modifica lo administrativo) ===================== */
+
+    // categorías PRINCIPALES activas (categoria_padre_id IS NULL AND activo=1), ORDER BY nombre
+    public function obtenerPrincipalesActivas(): array
+    {
+        $sql = 'SELECT id, nombre, categoria_padre_id, activo
+                FROM categorias
+                WHERE categoria_padre_id IS NULL AND activo = 1
+                ORDER BY nombre';
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute();
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /*
+     * subcategorías activas de una principal activa:
+     *   c.activo=1 AND categoria_padre_id=? AND padre.activo=1 (JOIN padre); ORDER BY nombre.
+     * id estricto; si padre inexistente/inactivo/no principal -> [].
+     */
+    public function obtenerSubcategoriasActivas($padreId): array
+    {
+        $padreId = $this->idValido($padreId);
+        if ($padreId === null) return [];
+
+        $sql = 'SELECT c.id, c.nombre, c.categoria_padre_id, c.activo
+                FROM categorias c
+                JOIN categorias padre ON padre.id = c.categoria_padre_id
+                WHERE c.categoria_padre_id = ? AND c.activo = 1 AND padre.activo = 1 AND padre.categoria_padre_id IS NULL
+                ORDER BY c.nombre';
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute([$padreId]);
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    // id estricto simple (sin cast silencioso; arrays/bool/null/invalidos -> null)
+    private function idValido($valor): ?int
+    {
+        if ($valor === null || is_array($valor) || is_bool($valor)) return null;
+        if (!is_int($valor) && !is_string($valor)) return null;
+        $n = filter_var($valor, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        return $n === false ? null : $n;
+    }
+
     // --- helpers privados ---
 
     // '' / 0 / '0' / null -> null (categoría principal). Resto -> int id del padre.

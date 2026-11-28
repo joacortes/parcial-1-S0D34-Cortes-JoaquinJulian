@@ -191,3 +191,16 @@ td {
     margin-top: 0;               /* el margen superior lo lleva el contenedor */
     min-width: 600px;            /* permite scroll sin ocultar columnas ni acciones */
 }
+
+/* Menu dinamico de categorias (details/summary) */
+.menu-categorias { margin-top: 15px; }
+.menu-categorias-lista { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.menu-categoria { background-color: #f5f5f5; border: 1px solid #ddd; border-radius: 4px; padding: 8px 12px; }
+.menu-categoria summary { cursor: pointer; font-weight: bold; }
+.subcategorias { list-style: none; margin: 8px 0 0 0; padding-left: 12px; }
+.subcategorias li { margin: 4px 0; }
+.subcategorias a { text-decoration: none; }
+
+@media (max-width: 600px) {
+    .menu-categorias-lista { flex-direction: column; }
+}
