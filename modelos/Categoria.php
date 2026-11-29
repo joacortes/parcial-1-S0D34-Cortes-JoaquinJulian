@@ -35,13 +35,17 @@ class Categoria
     // Subcategorías de una categoría padre.
     public function obtenerSubcategorias($padreId): array
     {
+        // id estricto; sin conversión silenciosa; padre inválido -> []
+        $padreId = $this->idValido($padreId);
+        if ($padreId === null) return [];
+
         $sql = 'SELECT id, nombre, categoria_padre_id, activo
                 FROM categorias
                 WHERE categoria_padre_id = ?
                 ORDER BY nombre';
 
         $stmt = $this->pdo->prepare($sql);
-        $stmt->execute([(int) $padreId]);          // parámetro seguro, no se concatena
+        $stmt->execute([$padreId]);          // parámetro seguro, no se concatena
 
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
@@ -80,6 +84,7 @@ class Categoria
     {
         $nombre = trim((string) $nombre);
         $padreId = $this->normalizarPadre($padreId);
+        if ($padreId === false) return false;     // padre inválido; sin conversión silenciosa
 
         // '<=>' es la comparación null-safe de MariaDB: NULL <=> NULL es verdadero.
         $sql = 'SELECT COUNT(*)
@@ -113,6 +118,10 @@ class Categoria
             return false;                         // nombre no supera los 100 caracteres
         }
 
+        if ($padreId === false) {
+            return false;                         // padre inválido (tipo/valor), sin conversión silenciosa
+        }
+
         if (!$this->padreValido($padreId)) {
             return false;                         // padre inexistente o no es principal
         }
@@ -130,7 +139,12 @@ class Categoria
     // Modificar nombre y padre. Devuelve true si se actualizó; false si la validación falla.
     public function modificar($id, $nombre, $padreId): bool
     {
-        $id = (int) $id;
+        // id estricto: entero positivo; sin conversión silenciosa; arrays/bool/null/junk -> false
+        $id = $this->idValido($id);
+        if ($id === null) {
+            return false;                         // identificador inválido
+        }
+
         $nombre = trim((string) $nombre);
         $padreId = $this->normalizarPadre($padreId);
 
@@ -144,6 +158,10 @@ class Categoria
 
         if ($this->obtenerPorId($id) === null) {
             return false;                         // la categoría a modificar debe existir
+        }
+
+        if ($padreId === false) {
+            return false;                         // padre inválido (tipo/valor), sin conversión silenciosa
         }
 
         // Una categoría no puede ser su propio padre.
@@ -173,12 +191,28 @@ class Categoria
     }
 
     // Activar/inactivar mediante BAJA LÓGICA. No se borra (no DELETE).
+    // id estricto; estado SOLAMENTE 0 o 1 (int o string); verifica que la categoría exista; rechaza inválidos sin modificar.
     public function cambiarEstado($id, $activo): bool
     {
+        $id = $this->idValido($id);
+        if ($id === null) {
+            return false;                         // identificador inválido
+        }
+
+        // estado estricto: SOLAMENTE 0 o 1 (rechaza bool/array/no numérico/otros valores)
+        if (!($activo === 0 || $activo === 1 || $activo === '0' || $activo === '1')) {
+            return false;
+        }
+        $activo = ((string) $activo === '1') ? 1 : 0;
+
+        if ($this->obtenerPorId($id) === null) {
+            return false;                         // la categoría debe existir
+        }
+
         $sql = 'UPDATE categorias SET activo = ? WHERE id = ?';
         $stmt = $this->pdo->prepare($sql);
 
-        return $stmt->execute([(int) (bool) $activo, (int) $id]);
+        return $stmt->execute([$activo, $id]);
     }
 
     /* ===================== SITIO PÚBLICO (no modifica lo administrativo) ===================== */
@@ -230,13 +264,21 @@ class Categoria
 
     // --- helpers privados ---
 
-    // '' / 0 / '0' / null -> null (categoría principal). Resto -> int id del padre.
-    private function normalizarPadre($padreId): ?int
+    // '' / 0 / '0' / null -> null (categoría principal). id positivo válido -> int.
+    // INVÁLIDO (array/bool/no numérico/junk/'1.5'/'1abc'/desbordamiento) -> false. SIN conversión silenciosa.
+    private function normalizarPadre($padreId): int|null|false
     {
         if ($padreId === null || $padreId === '' || $padreId === 0 || $padreId === '0') {
             return null;
         }
-        return (int) $padreId;
+        if (is_array($padreId) || is_bool($padreId)) {
+            return false;
+        }
+        if (!is_int($padreId) && !is_string($padreId)) {
+            return false;
+        }
+        $n = filter_var($padreId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        return $n === false ? false : $n;
     }
 
     // El padre, si no es null, debe existir y ser una categoría PRINCIPAL (categoria_padre_id IS NULL).

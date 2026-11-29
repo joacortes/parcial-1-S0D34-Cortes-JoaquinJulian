@@ -81,6 +81,7 @@ try {
         $csrfOk = is_string($tokenCsrf) && !is_array($tokenCsrf) && hash_equals($_SESSION['csrf_token'], $tokenCsrf);
 
         if (!$csrfOk) {
+            http_response_code(403);   // token CSRF inválido/ausente; sin escritura; mantiene alerta de error; no altera PRG
             $mensaje = 'Solicitud no válida (verificación de seguridad). Volvé a intentar.'; $tipo = 'error';
         } elseif ($accion === 'cambiar_estado') {
             $id = idValido($_POST['id'] ?? null);

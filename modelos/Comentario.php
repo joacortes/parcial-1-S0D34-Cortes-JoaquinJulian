@@ -118,7 +118,9 @@ class Comentario
         return $stmt->execute([$aprobado, $id]);
     }
 
-    // comentarios APROBADOS de un producto (id estricto), orden fecha_creacion DESC. No duplica. (uso público futuro.)
+    // comentarios APROBADOS de un producto (id estricto), orden fecha_creacion DESC. No duplica.
+    // SITIO PÚBLICO: selecciona SOLO campos necesarios para mostrar; NO devuelve email ni IP.
+    // (Datos administrativos email/ip siguen disponibles en obtenerTodos/obtenerPorId.)
     public function obtenerAprobadosPorProducto($productoId): array
     {
         $productoId = $this->idValido($productoId);
@@ -126,11 +128,8 @@ class Comentario
             return [];
         }
 
-        $sql = 'SELECT
-                    c.id, c.producto_id, c.email, c.comentario, c.ranking, c.ip, c.aprobado, c.fecha_creacion,
-                    p.nombre AS producto_nombre
+        $sql = 'SELECT c.id, c.producto_id, c.comentario, c.ranking, c.fecha_creacion
                 FROM comentarios c
-                JOIN productos p ON p.id = c.producto_id
                 WHERE c.producto_id = ? AND c.aprobado = 1
                 ORDER BY c.fecha_creacion DESC, c.id DESC';
 
