@@ -16,7 +16,8 @@ body {
 
 /* ===== Tarea 36.1: encabezado pÃºblico + menÃº de categorÃ­as (solo header; sin tocar .producto ni admin) ===== */
 /* Paleta salud/farmacia/bienestar */
-.header {
+/* Paleta salud/farmacia/bienestar; en :root para reutilizar fuera de .header (hero, cards) */
+:root {
     --cf-primary: #0f766e;        /* teal salud */
     --cf-primary-dark: #115e59;
     --cf-accent: #0ea5e9;         /* azul bienestar */
@@ -28,7 +29,9 @@ body {
     --cf-radius: 14px;
     --cf-shadow: 0 6px 20px rgba(15, 118, 110, 0.10);
     --cf-shadow-soft: 0 2px 8px rgba(15, 118, 110, 0.08);
+}
 
+.header {
     background-color: var(--cf-surface);
     background-image: linear-gradient(180deg, #f0fdf9 0%, #ffffff 100%);
     border-bottom: 1px solid var(--cf-border);
@@ -568,4 +571,257 @@ th, td { overflow-wrap: break-word; word-wrap: break-word; }
 
     /* las categorias/subcategorias siguen siendo acordeones <details> in-flow */
     .subcategorias { position: static; }
+}
+
+/* Tarea 36.2: home hero + modernizacion tarjetas reutilizables (usa vars :root de T36.1) */
+
+/* Hero */
+.hero {
+    background: linear-gradient(135deg, var(--cf-primary) 0%, var(--cf-primary-dark) 55%, var(--cf-accent) 100%);
+    color: #ffffff;
+    border-radius: 0;
+    padding: 56px 0;
+    margin-top: 0;
+}
+.hero-inner { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; max-width: 760px; }
+.hero-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+}
+.hero-title { margin: 0; font-size: clamp(1.8rem, 4vw, 2.8rem); line-height: 1.1; font-weight: 800; }
+.hero-descripcion { margin: 0; max-width: 620px; font-size: 1.05rem; line-height: 1.5; color: rgba(255, 255, 255, 0.92); }
+.hero-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 8px;
+    padding: 13px 24px;
+    border-radius: 999px;
+    background-color: #ffffff;
+    color: var(--cf-primary-dark);
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+.hero-cta:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22); background-color: var(--cf-accent-soft); }
+.hero-cta:focus-visible { outline: 3px solid #ffffff; outline-offset: 3px; }
+
+/* Jerarquia de la seccion de destacados */
+.seccion-productos { padding-top: 32px; }
+.seccion-encabezado { display: flex; flex-direction: column; gap: 4px; margin-bottom: 20px; }
+.seccion-encabezado h2 { margin: 0; color: var(--cf-primary-dark); font-size: 1.6rem; }
+.seccion-encabezado p { margin: 0; color: var(--cf-muted); }
+
+/* Tarjetas de producto */
+.producto {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background-color: var(--cf-surface);
+    border: 1px solid var(--cf-border);
+    border-radius: var(--cf-radius);
+    box-shadow: var(--cf-shadow-soft);
+    padding: 0;
+    min-width: 0;
+    overflow-wrap: break-word;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.producto:hover { transform: translateY(-4px); box-shadow: var(--cf-shadow); border-color: var(--cf-accent); }
+.producto:focus-within { box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.25), var(--cf-shadow); border-color: var(--cf-accent); }
+.producto-destacado { border-color: var(--cf-accent); }
+
+.producto-media {
+    position: relative;
+    aspect-ratio: 1 / 1;
+    background-color: #ffffff;
+    border-radius: var(--cf-radius) var(--cf-radius) 0 0;
+    overflow: hidden;
+    padding: 12px;
+    box-sizing: border-box;
+}
+.producto-etiqueta {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 2;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background-color: var(--cf-primary);
+    color: #ffffff;
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    box-shadow: var(--cf-shadow-soft);
+}
+.producto-imagen {
+    display: block;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: 1 / 1;
+    object-fit: contain;
+    object-position: center;
+    max-width: 100%;
+    transition: transform 0.3s ease;
+}
+.producto:hover .producto-imagen { transform: scale(1.03); }
+
+.producto-contenido { display: flex; flex-direction: column; gap: 8px; padding: 16px; flex: 1 1 auto; }
+.producto-marca { margin: 0; color: var(--cf-muted); font-size: 0.82rem; font-weight: 600; letter-spacing: 0.2px; }
+.producto-nombre { margin: 0; color: var(--cf-primary-dark); font-size: 1.05rem; line-height: 1.3; }
+
+.producto-ranking { display: flex; align-items: center; gap: 8px; color: var(--cf-muted); font-size: 0.85rem; }
+.producto-estrellas { display: inline-flex; gap: 1px; line-height: 1; }
+.star { font-size: 1rem; line-height: 1; }
+.star-full { color: #f59e0b; }
+.star-empty { color: #cbd5e1; }
+.producto-ranking-num { font-weight: 600; }
+
+.producto-precio { margin: 4px 0 0; color: var(--cf-primary-dark); font-size: 1.35rem; font-weight: 800; }
+
+.producto-accion {
+    margin-top: auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 11px 16px;
+    border-radius: 999px;
+    background-color: var(--cf-primary);
+    color: #ffffff;
+    font-weight: 700;
+    text-decoration: none;
+    border: 1px solid transparent;
+    transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+.producto-accion:hover { background-color: var(--cf-accent); color: #ffffff; transform: translateY(-1px); }
+.producto-accion:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.30); border-color: var(--cf-primary); }
+
+/* Tarjetas: escritorio / tablet / mobile (sin tocar filtros del catalogo) */
+@media (max-width: 900px) {
+    .hero { padding: 44px 0; }
+}
+@media (max-width: 600px) {
+    .hero { padding: 36px 0; }
+    .hero-cta { width: 100%; }
+    .producto { border-radius: 12px; }
+    .producto-contenido { padding: 12px; }
+}
+@media (max-width: 400px) {
+    .seccion-productos { padding-top: 24px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .producto, .producto-imagen, .producto-accion, .hero-cta { transition: none !important; animation: none !important; }
+    .producto:hover { transform: none; }
+    .producto:hover .producto-imagen { transform: none; }
+    .hero-cta:hover, .producto-accion:hover { transform: none; }
+}
+
+/* ===== Correccion responsive mobile (<=768): encabezado + home. Sin overflow-x:hidden. Sin tocar logica. ===== */
+@media (max-width: 768px) {
+    /* base anti-desborde */
+    .header, .header-inner, .contenedor, .categorias-wrap, .menu-categorias, .menu-categorias-lista,
+    .menu-categoria, .nav-principal, .brand, .hero, .hero-inner, .seccion-productos, .productos, .producto {
+        min-width: 0;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+    .contenedor { width: 95%; max-width: 100%; }
+
+    /* fila 1: marca izq + hamburguesa der; nav abajo; categorias bajo nav */
+    .header { padding-left: 0; padding-right: 0; }
+    .header-inner {
+        width: 100%;
+        flex-direction: row;
+        flex-wrap: wrap;              /* permite nav-principal ir a su propia fila */
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px 12px;
+        padding-left: 12px;
+        padding-right: 12px;
+        padding-bottom: 12px;
+    }
+    .brand { flex: 1 1 auto; min-width: 0; max-width: calc(100% - 58px); order: 1; padding-left: 0; padding-right: 0; }
+    .brand-mark { flex-shrink: 0; }
+    .brand-name { white-space: nowrap; }              /* City Farmac en una linea */
+    .brand-tagline { max-width: 100%; overflow-wrap: break-word; }
+    .menu-toggle { flex: 0 0 auto; order: 2; margin-left: auto; }
+
+    /* nav-principal: propia fila, vertical, ancho completo */
+    .nav-principal {
+        order: 3;
+        flex-basis: 100%;
+        width: 100%;
+        max-width: 100%;
+        flex-direction: column;
+        align-items: stretch;
+        flex-wrap: nowrap;
+        gap: 6px;
+        margin-top: 4px;
+    }
+    .nav-principal a {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        text-align: left;
+    }
+
+    /* categorias debajo de los enlaces */
+    .categorias-wrap { width: 100%; max-width: 100%; padding-left: 12px; padding-right: 12px; box-sizing: border-box; }
+    .menu-categorias { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
+    .menu-categorias-lista { width: 100%; max-width: 100%; min-width: 0; flex-direction: column; align-items: stretch; }
+    .menu-categoria { width: 100%; max-width: 100%; min-width: 0; }
+    .menu-categoria-toggle { width: 100%; max-width: 100%; min-width: 0; white-space: normal; overflow-wrap: break-word; }
+    .subcategorias { position: static; width: 100%; max-width: 100%; min-width: 0; overflow-wrap: break-word; }
+
+    /* CERRADO: display none -> no ocupa espacio vertical. ABIERTO: animacion suave sin romper <details> */
+    .nav-principal, .menu-categorias { display: none; }
+    .header.menu-open .nav-principal { display: flex; animation: menuFadeIn 0.22s ease; }
+    .header.menu-open .menu-categorias { display: block; animation: menuFadeIn 0.22s ease; }
+
+    /* hero: padding interior, dentro de la pantalla, sin desborde */
+    .hero {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        padding: 32px 16px;
+        margin-left: 0;
+        margin-right: 0;
+        border-radius: 14px;
+        overflow-wrap: break-word;
+        box-sizing: border-box;
+    }
+    .hero-inner { width: 100%; max-width: 100%; min-width: 0; align-items: flex-start; padding: 0; }
+    .hero-title { font-size: clamp(1.45rem, 6vw, 2rem); max-width: 100%; overflow-wrap: break-word; }
+    .hero-descripcion { max-width: 100%; }
+    .hero-cta { max-width: 100%; width: auto; box-sizing: border-box; }
+    .hero-eyebrow { max-width: 100%; white-space: normal; }
+
+    /* tarjetas mobile sin desborde */
+    .productos { width: 100%; max-width: 100%; min-width: 0; }
+    .producto { width: 100%; max-width: 100%; min-width: 0; }
+}
+
+@keyframes menuFadeIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+
+@media (max-width: 430px) {
+    .brand-tagline { display: none; }     /* nombre City Farmac siempre claro; marca sin desborde */
+}
+@media (max-width: 360px) {
+    .header-inner { padding-left: 10px; padding-right: 10px; gap: 8px; }
+    .categorias-wrap { padding-left: 10px; padding-right: 10px; }
+    .hero { padding: 28px 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .nav-principal, .menu-categorias { animation: none !important; }
 }

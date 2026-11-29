@@ -24,8 +24,20 @@ require_once __DIR__ . '/inc/header.php';
 
 ?>
 
-<section>
-    <h2>Productos destacados</h2>
+<section class="hero">
+    <div class="hero-inner">
+        <span class="hero-eyebrow">Farmacia y bienestar</span>
+        <h1 class="hero-title">Cuidá tu salud con productos de confianza</h1>
+        <p class="hero-descripcion">Productos farmacéuticos, cuidado personal y bienestar en un solo lugar, con precios claros y atención cercana.</p>
+        <a class="hero-cta" href="<?php echo $base_url; ?>/productos.php">Explorar productos</a>
+    </div>
+</section>
+
+<section class="seccion-productos" aria-labelledby="productos-destacados">
+    <header class="seccion-encabezado">
+        <h2 id="productos-destacados">Productos destacados</h2>
+        <p>Selección de productos visibles y bien ranqueados para vos.</p>
+    </header>
     <div class="productos">
         <?php if ($errorBD): ?>
             <p>Ocurrió un error al cargar los productos. Intentá nuevamente más tarde.</p>   <!-- error BD, distinto de vacío; sin info técnica -->
