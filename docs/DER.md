@@ -1,6 +1,6 @@
 # DER — City Farmac (base de datos `city_farmac`)
 
-> Diagrama Entidad-Relación de la **Instancia 2**. Motor **MariaDB 10.4** (XAMPP), `InnoDB`, `utf8mb4`.
+> Diagrama Entidad-Relación de la **Instancia 2**. Motor **MySQL 8.4 / MariaDB 10.4**, `InnoDB`, `utf8mb4`.
 > Esta tarea **solo diseña** el modelo; **no** se crea la base ni se ejecuta SQL todavía.
 > Consigna: `docs/parcial-2.pdf`. Versión en imagen: [`docs/DER.svg`](DER.svg).
 
@@ -83,7 +83,7 @@ No hay entidades extra. **No** hay `usuarios`, `perfiles`, `permisos`, `roles`, 
 - **PK:** `id` en las 4 tablas (`INT UNSIGNED AUTO_INCREMENT`). 
 - **FK:** `categoria_padre_id→categorias(id)`, `categoria_id→categorias(id)`, `marca_id→marcas(id)`, `producto_id→productos(id)`. `ON UPDATE RESTRICT ON DELETE RESTRICT` (las bajas son **lógicas**; no se borra físicamente). 
 - **`NOT NULL`:** ver diccionario. **`NULL` solo** en `categorias.categoria_padre_id`. 
-- **`CHECK`** (MariaDB 10.4 los aplica; MySQL 5.7 los ignoraría → validar en servidor igual): `comentarios.ranking BETWEEN 1 AND 5`, `productos.precio > 0`, `activo IN (0,1)`, `destacado IN (0,1)`, `aprobado IN (0,1)`. 
+- **`CHECK`** (MySQL 8.x aplica; MariaDB 10.4 aplica; validar en servidor igual): `comentarios.ranking BETWEEN 1 AND 5`, `productos.precio > 0`, `activo IN (0,1)`, `destacado IN (0,1)`, `aprobado IN (0,1)`. 
 - **`UNIQUE`:** `marcas.nombre`; `categorias(nombre, categoria_padre_id)` (no-repetido dentro del mismo padre; **no** deduplica `categoria_padre_id IS NULL`, ver nota). 
 - **No repetido dentro del mismo padre (incl. padre NULL):** ver nota abajo. 
 - `activo`/`aprobado`/`destacado` `TINYINT(1)`; **bajas lógicas** (nunca `DELETE` físico). 
@@ -159,4 +159,4 @@ Para `marcas`, `UNIQUE(nombre)` + validación en app.
 10. `NOT NULL` salvo `categoria_padre_id` (NULL=principal) y `productos.modelo` (opcional, NULL; parcial-1). 
 
 ## Aclaración sobre imagen/PDF
-Este `DER.md` contiene el **Mermaid** y el **diccionario de datos**. La versión en imagen se genera **`docs/DER.svg`** con `@mermaid-js/mermaid-cli`. **Si no se puede generar imagen/PDF sin instalar dependencias, se informa**; `docs/DER.md` (Mermaid) es la fuente. Ver mensaje de la tarea. 
+Este `DER.md` contiene el **Mermaid** y el **diccionario de datos**. La versión en imagen se genera **`docs/DER.svg`** con `@mermaid-js/mermaid-cli`. **Si no se puede generar imagen/PDF sin instalar dependencias, se informa**; `docs/DER.md` (Mermaid) es la fuente. Ver mensaje de la tarea.

@@ -1,6 +1,6 @@
 /* =====================================================================
    City Farmac - Esquema de la base de datos (Instancia 2)
-   Motor: MariaDB 10.4 (XAMPP)  |  InnoDB  |  utf8mb4 / utf8mb4_unicode_ci
+   Motor: MySQL 8.4 / MariaDB 10.4  |  InnoDB  |  utf8mb4 / utf8mb4_unicode_ci
    Base: city_farmac
 
    - Crea la base si no existe; NO usa DROP DATABASE ni instrucciones destructivas.

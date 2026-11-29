@@ -1,0 +1,71 @@
+# ============================================================
+# City Farmac .gitignore
+# NO se excluyen: sql/esquema.sql, sql/seed.sql, docs/DER.*,
+#                 assets/img/* (imagenes iniciales + subidas + assets/img/.htaccess),
+#                 AGENTS... (AGENTS.md se deja LOCAL explicitamente abajo),
+#                 (docs/parcial-1.pdf / docs/parcial-2.pdf se dejan LOCAL explicitamente abajo)
+# ============================================================
+
+# --- Instrucciones locales / consignas (solo local, no versionar) ---
+AGENTS.md
+docs/parcial-1.pdf
+docs/parcial-2.pdf
+
+# --- Secretos / entornos / configuraciones personales ---
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+config/database.local.php
+config/config.local.php
+
+# --- Configuraciones personales de IDE / editor ---
+.vscode/
+.idea/
+*.code-workspace
+*.sublime-project
+*.sublime-workspace
+.vs/
+.DS_Store
+Thumbs.db
+ehthumbs.db
+desktop.ini
+*~
+*.swp
+*.swo
+
+# --- Archivos temporales / logs / cache ---
+*.tmp
+*.temp
+*.log
+*.cache
+*.bak
+*.backup
+*.old
+*.orig
+*.rej
+*~
+tmp/
+temp/
+.temp/
+.phpunit.cache/
+.phpunit.result.cache
+.cache/
+sess_*
+
+# --- Respaldos de base de datos (NO versionar respaldos; SI se versionan sql/esquema.sql y sql/seed.sql) ---
+backups/
+backup/
+*.sql.bak
+*.sql.old
+*.sql.tmp
+*.sql.gz
+*.sql.zip
+*.dump
+*.dump.sql
+*.db.bak
+# (no se ignora sql/esquema.sql ni sql/seed.sql; no se ignoran imagenes)
+
+# NOTA: no se ignora assets/img indiscriminadamente.
+#   imagenes iniciales del seed, imagenes subidas de productos y assets/img/.htaccess se versionan.

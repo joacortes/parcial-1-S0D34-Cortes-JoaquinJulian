@@ -14,7 +14,7 @@
    - Productos sin comentarios aprobados (ranking promedio sin datos).
    - Imagenes referenciadas: SOLO archivos existentes en assets/img/
      (protector.jpg, micelar.jpg, crema.jpg, shampoo.jpg, desodorante.jpg, crema-facial.jpg).
-   - Productos/marcas base reutilizados de data/data.php; acentos/ortografia corregidos.
+   - Productos/marcas base reutilizados del primer parcial; acentos/ortografia corregidos.
    - INSERT INTO con nombres de columnas explicitos.  No DELETE / TRUNCATE / DROP.
    - Orden segun dependencias: categorias -> marcas -> productos -> comentarios.
    - FK respetadas (ids explicitos coherentes).
@@ -75,7 +75,7 @@ INSERT INTO marcas (id, nombre, activo) VALUES
    Sin columna de ranking (se calcula con comentarios aprobados).
    --------------------------------------------------------------------- */
 INSERT INTO productos (id, nombre, descripcion, modelo, precio, imagen, destacado, activo, categoria_id, marca_id) VALUES
-    /* --- base reutilizada de data/data.php (acentos corregidos; misma imagen) --- */
+    /* --- base reutilizada del primer parcial (acentos corregidos; misma imagen) --- */
     (1,  'Protector Solar FPS 50',  'Protector solar facial y corporal.',            'FPS50-250', 18990.00, 'protector.jpg',     1, 1, 8,  1),
     (2,  'Agua Micelar',            'Agua micelar para limpieza facial.',            'MIC400',     9500.00, 'micelar.jpg',       1, 1, 6,  2),
     (3,  'Crema Corporal',          'Crema hidratante corporal.',                    'NIV400',     8200.00, 'crema.jpg',         1, 1, 10, 3),
