@@ -1,7 +1,7 @@
 <?php
 
 // Catálogo público dinámico (instancia 2): productos desde MariaDB vía clase Producto.
-// No se escribe SQL aquí. Filtros + ordenamiento seguros. data/data.php NO se elimina, pero aquí ya no se usa.
+// No se escribe SQL aquí. Filtros + ordenamiento seguros. Datos desde MariaDB (data/data.php eliminado).
 // Lógica ANTES de renderizar el header para poder fijar el código HTTP (500) sin salida previa.
 // $errorBD distingue ERROR de conexión/consulta de LISTADO VACÍO (no hay productos que coincidan). HTTP 200 si listado válido (aunque vacío).
 

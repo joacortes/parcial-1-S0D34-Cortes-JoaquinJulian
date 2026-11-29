@@ -1,7 +1,7 @@
 <?php
 
 // Home dinámico (instancia 2): productos desde MariaDB vía clase Producto.
-// No se escribe SQL aquí. Sin SQL en la vista. data/data.php no se elimina, pero home no lo usa.
+// No se escribe SQL aquí. Sin SQL en la vista. Datos desde MariaDB (ya no se usa data/data.php).
 // Lógica ANTES de renderizar el header para poder fijar el código HTTP (500) sin salida previa.
 // $errorBD distingue ERROR de conexión/consulta de LISTADO VACÍO (no hay productos visibles).
 // Criterio de selección aleatoria NO modificado (Producto::obtenerParaInicio).

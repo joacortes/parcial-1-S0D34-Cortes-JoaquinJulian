@@ -1,13 +1,8 @@
 <?php
 
-$mensaje = null;
-$tipo = 'exito';
-
-// Formulario de prueba con mensaje SIMULADO: no se envía ni se guarda ningún dato
-// (el envío real y la persistencia corresponden a una etapa posterior).
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $mensaje = 'Mensaje simulado: no se envió ni guardó ningún dato.';
-}
+// Contacto (instancia 1 template). Formulario con validación HTML5.
+// NO envío real, NO persistencia, NO email (envío de contacto fuera de alcance instancia 2).
+// No se procesa POST (se eliminó el mensaje simulado); no se incluye alert.php sin mensaje.
 
 require_once __DIR__ . '/inc/header.php';
 
@@ -15,11 +10,12 @@ require_once __DIR__ . '/inc/header.php';
 
 <h2>Contáctenos</h2>
 
-<?php require __DIR__ . '/alert.php'; ?>
-
 <form method="post">
-    <label for="nombre">Nombre y apellido</label>
+    <label for="nombre">Nombre</label>
     <input type="text" id="nombre" name="nombre" required>
+
+    <label for="apellido">Apellido</label>
+    <input type="text" id="apellido" name="apellido" required>
 
     <label for="email">Email</label>
     <input type="email" id="email" name="email" required>

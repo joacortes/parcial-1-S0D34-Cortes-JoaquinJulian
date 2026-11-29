@@ -1,7 +1,7 @@
 <?php
 
 // Detalle dinámico (instancia 2): producto desde MariaDB vía Producto; comentarios aprobados vía Comentario.
-// No se escribe SQL aquí. data/data.php NO se usa. No public submission de comentarios.
+// No se escribe SQL aquí. Datos desde MariaDB (data/data.php eliminado). No public submission de comentarios.
 // Toda la validación + resolución ocurre ANTES de renderizar el header (no se emite salida previa):
 //   - id ausente/id inválido -> HTTP 404 ANTES de instanciar Producto o conectar a MariaDB.
 //   - producto inexistente o NO visible -> HTTP 404.
