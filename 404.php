@@ -6,9 +6,15 @@ require_once 'inc/header.php';
 
 ?>
 
-<h2>Error 404</h2>
-<p>La página que estás buscando no existe.</p>
-<a href="<?php echo $base_url; ?>/index.php">Volver al inicio</a>
+<section class="estado-error">
+    <span class="estado-codigo">404</span>
+    <h2>Página no encontrada</h2>
+    <p>La página que estás buscando no existe o no está disponible.</p>
+    <div class="estado-acciones">
+        <a class="estado-boton" href="<?php echo $base_url; ?>/index.php">Volver al inicio</a>
+        <a class="estado-boton estado-boton-secundario" href="<?php echo $base_url; ?>/productos.php">Ver catálogo</a>
+    </div>
+</section>
 
 <?php
 

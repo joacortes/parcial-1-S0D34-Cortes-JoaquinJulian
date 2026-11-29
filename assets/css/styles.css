@@ -1023,3 +1023,229 @@ th, td { overflow-wrap: break-word; word-wrap: break-word; }
     .filtros-panel, .aplicar-filtros, .limpiar-filtros, .filtros-toggle { animation: none !important; transition: none !important; }
     .aplicar-filtros:hover, .limpiar-filtros:hover { transform: none; }
 }
+
+
+/* ======================================================================
+   TAREA 36.4 — Modernización visual integral. Sólo CSS. Reutiliza :root --cf-*.
+   Público + admin + login/registro + tablas + formularios + alertas + responsive.
+   No overflow-x:hidden. No inline. Sin funcionalidad. Seguro con schemas/JS existentes.
+   ====================================================================== */
+
+/* ---------- 1. Base tipográfica, controles, foco ---------- */
+html { scroll-behavior: smooth; }
+body {
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    color: var(--cf-text);
+    background-color: #f3faf7;
+    line-height: 1.5;
+    -webkit-text-size-adjust: 100%;
+}
+main.contenedor { padding-top: 18px; padding-bottom: 8px; }
+img { max-width: 100%; height: auto; }
+a { transition: color 0.18s ease; }
+
+input, select, textarea, button {
+    font-family: inherit;
+    font-size: 0.98rem;
+    line-height: 1.4;
+    max-width: 100%;
+    box-sizing: border-box;
+    min-width: 0;
+}
+input, select, textarea {
+    width: 100%;
+    padding: 11px 12px;
+    border: 1px solid var(--cf-border);
+    border-radius: 10px;
+    background-color: var(--cf-surface);
+    color: var(--cf-text);
+    box-shadow: inset 0 1px 2px rgba(15, 118, 110, 0.04);
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+input[type="checkbox"], input[type="radio"], input[type="file"] { width: auto; box-shadow: none; }
+input[type="checkbox"] { accent-color: var(--cf-primary); }
+input[type="file"] { width: 100%; padding: 10px; background-color: var(--cf-accent-soft); border-style: dashed; cursor: pointer; }
+input::placeholder, textarea::placeholder { color: var(--cf-muted); opacity: 0.75; }
+textarea { min-height: 112px; resize: vertical; }
+input:hover, select:hover, textarea:hover { border-color: var(--cf-accent); }
+input:focus-visible, select:focus-visible, textarea:focus-visible,
+button:focus-visible, a:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
+    outline: 3px solid rgba(14, 165, 233, 0.35);
+    outline-offset: 2px;
+    border-color: var(--cf-accent);
+}
+input[type="hidden"] { display: none !important; }
+button {
+    padding: 11px 16px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background-color: var(--cf-primary);
+    color: #ffffff;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.15s ease;
+    box-shadow: var(--cf-shadow-soft);
+}
+button:hover { background-color: var(--cf-accent); color: #ffffff; }
+button:active { transform: translateY(1px); }
+button[type="button"], button[type="reset"] { background-color: var(--cf-surface); color: var(--cf-primary-dark); border-color: var(--cf-border); }
+label { color: var(--cf-text); font-weight: 600; }
+
+/* ---------- 2. Footer público ---------- */
+.footer { background: linear-gradient(180deg, #ffffff 0%, #f0fdf9 100%); border-top: 1px solid var(--cf-border); }
+.footer-inner { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; padding-top: 22px; padding-bottom: 22px; min-width: 0; }
+.footer-brand { display: inline-flex; align-items: center; gap: 10px; color: var(--cf-primary-dark); font-weight: 800; text-decoration: none; border-radius: 10px; }
+.footer-brand-mark { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 11px; background: linear-gradient(135deg, var(--cf-primary), var(--cf-accent)); color: #fff; font-weight: 800; }
+.footer-brand-name { white-space: nowrap; }
+.footer-texto { margin: 0; color: var(--cf-muted); }
+.footer-nav { display: flex; flex-wrap: wrap; gap: 10px 16px; width: 100%; }
+.footer-nav a { color: var(--cf-primary-dark); text-decoration: none; font-weight: 600; border-radius: 8px; }
+.footer-nav a:hover, .footer-brand:hover { color: var(--cf-accent); }
+@media (min-width: 769px) { .footer-inner { flex-direction: row; align-items: center; justify-content: space-between; } .footer-nav { width: auto; justify-content: flex-end; } }
+
+/* ---------- 3. Estado vacío / 404 / errores ---------- */
+.estado-error, .catalogo-vacio {
+    background-color: var(--cf-surface);
+    border: 1px dashed var(--cf-border);
+    border-radius: var(--cf-radius);
+    box-shadow: var(--cf-shadow-soft);
+    padding: 26px;
+    margin: 18px auto;
+    max-width: 720px;
+    text-align: center;
+    overflow-wrap: break-word;
+}
+.estado-error { max-width: 680px; border-style: solid; }
+.estado-codigo { display: inline-flex; align-items: center; justify-content: center; min-width: 64px; height: 44px; padding: 0 14px; border-radius: 12px; background-color: var(--cf-accent-soft); color: var(--cf-primary-dark); font-weight: 800; font-size: 1.15rem; }
+.estado-acciones { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 16px; }
+.estado-boton { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 11px 18px; border-radius: 999px; border: 1px solid transparent; background-color: var(--cf-primary); color: #fff; font-weight: 700; text-decoration: none; transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease; }
+.estado-boton:hover { background-color: var(--cf-accent); color: #fff; }
+.estado-boton-secundario { background-color: var(--cf-surface); color: var(--cf-primary-dark); border-color: var(--cf-border); }
+.estado-boton-secundario:hover { background-color: var(--cf-accent-soft); color: var(--cf-primary-dark); border-color: var(--cf-accent); }
+
+/* ---------- 4. Detalle de producto ---------- */
+.detalle-producto { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; align-items: start; max-width: 100%; background-color: var(--cf-surface); border: 1px solid var(--cf-border); border-radius: var(--cf-radius); box-shadow: var(--cf-shadow); padding: 18px; margin-bottom: 18px; }
+@media (min-width: 769px) { .detalle-producto { grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr); padding: 24px; } }
+.detalle-media { position: relative; aspect-ratio: 1 / 1; border-radius: 12px; background-color: var(--cf-surface); border: 1px solid var(--cf-border); padding: 12px; min-width: 0; overflow: hidden; }
+.detalle-imagen { width: 100%; height: 100%; object-fit: contain; object-position: center; max-width: 100%; display: block; }
+.detalle-info { min-width: 0; }
+.detalle-precio { font-size: 1.55rem; font-weight: 800; color: var(--cf-primary-dark); margin: 10px 0; }
+.detalle-descripcion h3 { margin-bottom: 6px; color: var(--cf-primary-dark); }
+.detalle-descripcion p { color: var(--cf-muted); }
+.producto-caracteristicas { display: grid; grid-template-columns: minmax(90px, auto) minmax(0, 1fr); gap: 8px 14px; margin: 16px 0; padding: 14px; border-radius: 12px; background-color: var(--cf-accent-soft); }
+.producto-caracteristicas dt { font-weight: 700; color: var(--cf-primary-dark); }
+.producto-caracteristicas dd { margin: 0; color: var(--cf-text); overflow-wrap: break-word; }
+
+/* comentarios + formulario comentario */
+.comentarios { margin-top: 26px; min-width: 0; }
+.comentarios h3, .comentario-form h4 { color: var(--cf-primary-dark); }
+.comentario { background-color: var(--cf-surface); border: 1px solid var(--cf-border); border-radius: 12px; padding: 14px; margin: 10px 0; max-width: 100%; overflow-wrap: break-word; }
+.comentario small { color: var(--cf-muted); }
+.comentario-form { margin-top: 18px; padding: 18px; border: 1px solid var(--cf-border); border-radius: var(--cf-radius); background-color: var(--cf-accent-soft); max-width: 100%; }
+.form-card .filtro-campo, .form-moderna .filtro-campo, .comentario-form .filtro-campo { margin-bottom: 12px; }
+
+/* ---------- 5. Formularios públicos / contacto ---------- */
+.form-card { width: 100%; max-width: 760px; margin: 18px auto; padding: 22px; background-color: var(--cf-surface); border: 1px solid var(--cf-border); border-radius: var(--cf-radius); box-shadow: var(--cf-shadow); box-sizing: border-box; min-width: 0; }
+.form-card h2 { margin-top: 0; color: var(--cf-primary-dark); }
+.form-eyebrow { display: inline-flex; padding: 5px 12px; border-radius: 999px; background-color: var(--cf-accent-soft); color: var(--cf-primary-dark); font-size: 0.78rem; font-weight: 700; }
+.form-moderna, form.form-moderna { max-width: 100%; gap: 12px; }
+.form-row { display: grid; grid-template-columns: 1fr; gap: 12px; }
+@media (min-width: 769px) { .form-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.form-moderna .aplicar-filtros { width: 100%; margin-top: 4px; }
+
+/* ---------- 6. Alertas ---------- */
+.alerta { border-radius: 12px; box-shadow: var(--cf-shadow-soft); padding: 13px 16px; margin: 14px 0; border-width: 1px; border-style: solid; }
+.alerta-exito { background-color: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+.alerta-error { background-color: #fff1f2; border-color: #fecdd3; color: #9f1239; }
+
+/* ======================================================================
+   PANEL ADMINISTRATIVO — misma identidad; separado de estilos públicos
+   ====================================================================== */
+.admin { background-color: #f3faf7; min-width: 0; max-width: 100%; min-height: 100vh; align-items: stretch; }
+.admin a { color: var(--cf-primary-dark); }
+.admin a:hover { color: var(--cf-accent); }
+
+/* topbar + sidebar + hamburguesa admin */
+.admin-topbar { display: none; }
+.sidebar { background: linear-gradient(180deg, var(--cf-primary-dark) 0%, var(--cf-primary) 100%); color: #fff; border-radius: 0; box-shadow: var(--cf-shadow); min-width: 0; max-width: 100%; }
+.sidebar h2 { color: #fff; margin-top: 0; white-space: nowrap; }
+.sidebar nav { display: flex; flex-direction: column; gap: 4px; }
+.sidebar nav a { color: #ffffff; text-decoration: none; padding: 11px 12px; border-radius: 10px; border-left: 3px solid transparent; transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease; overflow-wrap: break-word; }
+.sidebar nav a:hover, .sidebar nav a.activo, .sidebar nav a[aria-current="page"] { background-color: rgba(255, 255, 255, 0.14); border-left-color: var(--cf-accent-soft); color: #ffffff; }
+.sidebar nav a.activo, .sidebar nav a[aria-current="page"] { font-weight: 700; background-color: rgba(255, 255, 255, 0.18); }
+.contenido-admin { background-color: transparent; min-width: 0; max-width: 100%; }
+.contenido-admin > h1 { color: var(--cf-primary-dark); margin-top: 0; }
+.contenido-admin > p { color: var(--cf-muted); }
+.contenido-admin > section, .contenido-admin > form { max-width: 100%; }
+
+/* dashboard cards */
+.accesos-admin { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin-top: 18px; }
+.accesos-admin a { display: flex; align-items: center; justify-content: center; min-height: 92px; padding: 16px; border-radius: var(--cf-radius); border: 1px solid var(--cf-border); background-color: var(--cf-surface); box-shadow: var(--cf-shadow-soft); text-decoration: none; font-weight: 700; transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease; }
+.accesos-admin a:hover { transform: translateY(-3px); box-shadow: var(--cf-shadow); border-color: var(--cf-accent); color: var(--cf-primary-dark); }
+
+/* admin tables */
+.admin .table-responsive { width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--cf-border); border-radius: var(--cf-radius); background-color: var(--cf-surface); box-shadow: var(--cf-shadow-soft); margin-top: 16px; }
+.admin table { border-collapse: separate; border-spacing: 0; min-width: 680px; background-color: var(--cf-surface); }
+.admin th, .admin td { border-color: var(--cf-border); padding: 11px 12px; vertical-align: top; }
+.admin th { background-color: var(--cf-accent-soft); color: var(--cf-primary-dark); font-weight: 800; text-align: left; white-space: nowrap; position: sticky; top: 0; }
+.admin tbody tr { transition: background-color 0.16s ease; }
+.admin tbody tr:nth-child(even) { background-color: rgba(240, 253, 244, 0.55); }
+.admin tbody tr:hover { background-color: var(--cf-accent-soft); }
+.admin td { color: var(--cf-text); }
+.admin td form { display: inline-flex; margin: 0; padding: 0; border: 0; box-shadow: none; background: transparent; }
+.admin td form button { margin: 3px 0; }
+
+/* admin forms */
+.admin form { width: 100%; max-width: 100%; min-width: 0; margin: 14px 0 18px; padding: 18px; border: 1px solid var(--cf-border); border-radius: var(--cf-radius); background-color: var(--cf-surface); box-shadow: var(--cf-shadow-soft); box-sizing: border-box; }
+.admin td form { width: auto; max-width: none; padding: 0; border: 0; background: transparent; box-shadow: none; }
+.admin form label { display: block; margin-top: 8px; }
+.admin form input, .admin form select, .admin form textarea { margin-top: 4px; }
+.admin form button { margin-top: 10px; align-self: flex-start; }
+.admin form button[type="submit"] { background-color: var(--cf-primary); color: #fff; }
+.admin form button[type="submit"]:hover { background-color: var(--cf-accent); }
+.admin form a { display: inline-flex; align-items: center; min-height: 38px; }
+.admin .vista-previa-imagen { max-width: 100%; padding: 12px; border: 1px dashed var(--cf-border); border-radius: 12px; background-color: var(--cf-accent-soft); }
+.admin .vista-previa-imagen img { max-width: 100%; height: auto; object-fit: contain; border-radius: 10px; }
+
+/* login + registro (no autenticación; sólo visual) */
+.login { width: min(440px, 92vw); margin: 48px auto; padding: 28px; background-color: var(--cf-surface); border: 1px solid var(--cf-border); border-radius: var(--cf-radius); box-shadow: var(--cf-shadow); box-sizing: border-box; }
+.login h1 { margin-top: 0; color: var(--cf-primary-dark); }
+.login form { max-width: none; padding: 0; border: 0; background: transparent; box-shadow: none; }
+.login form button { width: 100%; }
+.login > a { display: inline-flex; margin-top: 14px; font-weight: 700; }
+
+@media (max-width: 900px) {
+    .admin { flex-direction: column; }
+    .admin .admin-topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 58px; padding: 10px 12px; background-color: var(--cf-surface); border-bottom: 1px solid var(--cf-border); box-sizing: border-box; }
+    .admin-topbar-titulo { color: var(--cf-primary-dark); font-weight: 800; white-space: nowrap; }
+    .admin-menu-toggle { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 44px; height: 44px; padding: 9px; border: 1px solid var(--cf-border); border-radius: 12px; background-color: var(--cf-surface); color: var(--cf-primary-dark); box-shadow: var(--cf-shadow-soft); cursor: pointer; }
+    .admin-menu-toggle span { display: block; width: 20px; height: 2px; border-radius: 2px; background-color: var(--cf-primary-dark); transition: transform 0.22s ease, opacity 0.22s ease; }
+    .admin.sidebar-open .admin-menu-toggle span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+    .admin.sidebar-open .admin-menu-toggle span:nth-child(2) { opacity: 0; }
+    .admin.sidebar-open .admin-menu-toggle span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+    .admin .sidebar { display: none; width: 100%; min-height: auto; }
+    .admin.sidebar-open .sidebar { display: block; animation: adminFadeIn 0.22s ease; }
+    .admin .contenido-admin { width: 100%; padding: 14px; }
+    .admin table { min-width: 620px; }
+}
+@media (min-width: 901px) { .admin-menu-toggle { display: none; } .admin .sidebar { display: block; } }
+@keyframes adminFadeIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ---------- 7. Responsive integral + sin desbordes ---------- */
+@media (max-width: 430px) {
+    .contenedor { width: 94%; }
+    .form-card, .admin .contenido-admin form, .login { padding: 16px; }
+    .producto-caracteristicas { grid-template-columns: 1fr; }
+    .estado-acciones { flex-direction: column; align-items: stretch; }
+    .estado-boton { width: 100%; }
+}
+@media (max-width: 360px) {
+    .contenedor { width: 96%; }
+    .admin .contenido-admin { padding: 10px; }
+    .admin table { font-size: 12px; }
+    .brand-tagline { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+}

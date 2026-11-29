@@ -394,7 +394,7 @@ $esc = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
 <?php require_once __DIR__ . '/inc/footer.php'; ?>
 
 <?php /* vista previa dinámica de imagen; solo en admin/productos.php; $base_url; sin dependencias */ ?>
-<script src="<?php echo htmlspecialchars((isset($base_url) ? $base_url : '') . '/assets/js/productos.js', ENT_QUOTES, 'UTF-8'); ?>" defer></script>
+<script src="<?php echo htmlspecialchars((isset($base_url) ? $base_url : '') . '/assets/js/productos.js?v=' . filemtime(__DIR__ . '/../assets/js/productos.js'), ENT_QUOTES, 'UTF-8'); ?>" defer></script>
 
 <?php
 

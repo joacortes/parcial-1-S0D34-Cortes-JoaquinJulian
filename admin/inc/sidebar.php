@@ -1,8 +1,8 @@
-<aside class="sidebar">
+<aside class="sidebar" id="sidebar">
 
     <h2>City Farmac</h2>
 
-    <nav>
+    <nav aria-label="Secciones del panel">
         <a href="index.php">Inicio</a>
         <a href="productos.php">Productos</a>
         <a href="categorias.php">Categorías</a>
