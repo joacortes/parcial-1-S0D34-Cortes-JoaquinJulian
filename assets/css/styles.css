@@ -204,3 +204,36 @@ td {
 @media (max-width: 600px) {
     .menu-categorias-lista { flex-direction: column; }
 }
+
+/* --- Tarea 32: refuerzo responsive (sin cambiar colores/tipografia/diseno; sin tocar logica) --- */
+html, body { max-width: 100%; }   /* NO overflow-x:hidden: no se oculta contenido; se corrige la causa; .table-responsive scrollea internamente */
+img { max-width: 100%; height: auto; }
+.header nav { flex-wrap: wrap; }
+.header .menu-categorias { margin-bottom: 10px; }
+.producto { min-width: 0; overflow-wrap: break-word; }
+form { width: 100%; max-width: 600px; }
+input, select, textarea, button { max-width: 100%; }
+th, td { overflow-wrap: break-word; word-wrap: break-word; }
+.alerta { overflow-wrap: break-word; }
+.contenido-admin { min-width: 0; }   /* permite que .table-responsive scrollee dentro */
+
+@media (max-width: 900px) {
+    .contenido-admin { padding: 15px; }
+}
+
+@media (max-width: 600px) {
+    .contenedor { width: 95%; }
+    .header { padding: 12px 0; }
+    .producto { padding: 12px; }
+    .contenido-admin { padding: 12px; }
+    .sidebar { padding: 12px; }
+    form { max-width: 100%; }
+    input, select, textarea, button { width: 100%; }
+    .menu-categoria { width: 100%; }
+    .vista-previa-imagen img { max-width: 100%; height: auto; }
+}
+
+@media (max-width: 400px) {
+    th, td { padding: 6px; font-size: 11px; }
+    .producto { padding: 10px; }
+}
